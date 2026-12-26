@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -30,14 +31,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.colossalgrupo.studioflow.domain.model.Establishment
 import com.colossalgrupo.studioflow.ui.components.CategoryTag
 import kotlinx.coroutines.launch
+import org.koin.androidx.compose.koinViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ClientHomeScreen(
-    viewModel: ClientHomeViewModel = viewModel()
+    viewModel: ClientHomeViewModel = koinViewModel()
 ) {
     val establishments by viewModel.establishments.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }

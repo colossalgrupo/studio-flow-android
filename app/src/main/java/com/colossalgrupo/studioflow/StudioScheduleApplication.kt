@@ -1,15 +1,16 @@
 package com.colossalgrupo.studioflow
 
 import android.app.Application
-import com.colossalgrupo.studioflow.data.AppContainer
+import com.colossalgrupo.studioflow.di.AppModule
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.startKoin
 
 class StudioScheduleApplication : Application() {
-
-    lateinit var container: AppContainer
-        private set
-
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer(this)
+        startKoin {
+            androidContext(this@StudioScheduleApplication)
+            modules(AppModule.module)
+        }
     }
 }

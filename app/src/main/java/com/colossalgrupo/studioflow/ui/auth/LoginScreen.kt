@@ -15,21 +15,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.colossalgrupo.studioflow.StudioScheduleApplication
 import com.colossalgrupo.studioflow.domain.model.AuthSession
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun LoginScreen(
-    onLoginSuccess: (AuthSession) -> Unit
+    onLoginSuccess: (AuthSession) -> Unit,
+    viewModel: LoginViewModel = koinViewModel()
 ) {
-    val context = LocalContext.current
-    val authRepository = (context.applicationContext as StudioScheduleApplication).container.authRepository
-    val viewModel: LoginViewModel = viewModel(factory = LoginViewModel.factory(authRepository))
 
     Scaffold { paddingValues ->
         Column(

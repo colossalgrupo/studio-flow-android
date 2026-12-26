@@ -4,10 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.lifecycle.viewmodel.initializer
 import com.colossalgrupo.studioflow.domain.model.AuthSession
 import com.colossalgrupo.studioflow.domain.repository.AuthRepository
 import com.colossalgrupo.studioflow.domain.repository.LoginResult
@@ -60,12 +57,6 @@ class LoginViewModel(
                 is LoginResult.UnknownError -> errorMessage = result.message
             }
             isLoading = false
-        }
-    }
-
-    companion object {
-        fun factory(authRepository: AuthRepository): ViewModelProvider.Factory = viewModelFactory {
-            initializer { LoginViewModel(authRepository) }
         }
     }
 }
