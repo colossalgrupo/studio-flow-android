@@ -10,8 +10,4 @@ class InMemoryEstablishmentRepository : EstablishmentRepository {
 
     private val _establishments = MutableStateFlow(MockData.establishments)
     override val establishments: StateFlow<List<Establishment>> = _establishments
-
-    companion object {
-        val instance: EstablishmentRepository by lazy { InMemoryEstablishmentRepository() }
-    }
 }

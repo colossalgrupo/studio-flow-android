@@ -35,6 +35,7 @@ app/src/main/java/com/colossalgrupo/studioflow/
 │   │                    ainda não tem endpoint real
 │   └── repository/     # Implementações (RemoteAuthRepository já é real;
 │                          o resto ainda é em memória)
+├── di/                # Injeção de dependências com Koin (AppModule)
 └── ui/
     ├── theme/         # Cores, tipografia e ColorScheme (light/dark)
     ├── navigation/    # Grafo de navegação (NavHost) e rotas
@@ -45,10 +46,10 @@ app/src/main/java/com/colossalgrupo/studioflow/
 ```
 
 Cada tela segue o padrão `Screen` (Composable) + `ViewModel` (estado e
-regras). `LoginViewModel` já recebe suas dependências via `AppContainer`
-(`StudioScheduleApplication`); as telas que ainda usam dados mockados seguem
-recebendo o repositório em memória por parâmetro padrão, até ganharem um
-endpoint real.
+regras). As dependências são injetadas com [Koin](https://insert-koin.io):
+tudo é declarado em `di/AppModule.kt`, o Koin é iniciado em
+`StudioScheduleApplication` e cada tela obtém o seu ViewModel com
+`koinViewModel()`.
 
 ## Tema visual
 
