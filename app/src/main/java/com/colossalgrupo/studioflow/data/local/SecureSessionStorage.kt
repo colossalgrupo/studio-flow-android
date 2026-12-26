@@ -6,10 +6,10 @@ import androidx.security.crypto.MasterKey
 import com.colossalgrupo.studioflow.domain.model.AuthSession
 
 /**
- * Persiste a sessão autenticada (token JWT + dados do usuário) em SharedPreferences
+ * Persiste a sessão autenticada (tokens + dados do usuário) em SharedPreferences
  * cifradas com uma chave gerenciada pelo Android Keystore.
  */
-class SecureSessionStorage(context: Context) {
+class SecureSessionStorage(context: Context) : SessionStorage {
 
     private val masterKey = MasterKey.Builder(context.applicationContext)
         .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
@@ -23,28 +23,42 @@ class SecureSessionStorage(context: Context) {
         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
     )
 
-    fun save(session: AuthSession) {
+    override fun save(session: AuthSession) {
         preferences.edit()
-            .putString(KEY_TOKEN, session.token)
+            .putString(KEY_TOKEN, session.accessToken)
+            .putString(KEY_REFRESH, session.refreshToken)
             .putString(KEY_NOME, session.nome)
             .putString(KEY_EMAIL, session.email)
             .apply()
     }
 
-    fun get(): AuthSession? {
+    override fun get(): AuthSession? {
         val token = preferences.getString(KEY_TOKEN, null) ?: return null
+        val refresh = preferences.getString(KEY_REFRESH, null) ?: return null
         val nome = preferences.getString(KEY_NOME, null) ?: return null
         val email = preferences.getString(KEY_EMAIL, null) ?: return null
-        return AuthSession(token = token, nome = nome, email = email)
+        return AuthSession(accessToken = token, refreshToken = refresh, nome = nome, email = email)
     }
 
-    fun clear() {
-        preferences.edit().clear().apply()
+    override fun clear() {
+        preferences.edit()
+            .remove(KEY_TOKEN)
+            .remove(KEY_REFRESH)
+            .remove(KEY_NOME)
+            .remove(KEY_EMAIL)
+            .apply()
     }
+
+    /** Segredo do login com Apple em andamento; sobrevive à ida ao navegador. */
+    var appleVerifier: String?
+        get() = preferences.getString(KEY_APPLE_VERIFIER, null)
+        set(value) = preferences.edit().putString(KEY_APPLE_VERIFIER, value).apply()
 
     private companion object {
         const val PREFERENCES_NAME = "studio_schedule_secure_session"
         const val KEY_TOKEN = "token"
+        const val KEY_REFRESH = "refresh_token"
+        const val KEY_APPLE_VERIFIER = "apple_verifier"
         const val KEY_NOME = "nome"
         const val KEY_EMAIL = "email"
     }

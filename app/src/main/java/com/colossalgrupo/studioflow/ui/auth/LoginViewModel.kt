@@ -3,16 +3,13 @@ package com.colossalgrupo.studioflow.ui.auth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.colossalgrupo.studioflow.domain.model.AuthSession
 import com.colossalgrupo.studioflow.domain.repository.AuthRepository
-import com.colossalgrupo.studioflow.domain.repository.LoginResult
 import kotlinx.coroutines.launch
 
 class LoginViewModel(
     private val authRepository: AuthRepository
-) : ViewModel() {
+) : FormViewModel() {
 
     var email by mutableStateOf("")
         private set
@@ -20,10 +17,7 @@ class LoginViewModel(
     var password by mutableStateOf("")
         private set
 
-    var isLoading by mutableStateOf(false)
-        private set
-
-    var errorMessage by mutableStateOf<String?>(null)
+    var signedIn by mutableStateOf(false)
         private set
 
     val canSubmit: Boolean
@@ -39,24 +33,16 @@ class LoginViewModel(
         errorMessage = null
     }
 
-    fun login(onSuccess: (AuthSession) -> Unit) {
+    fun login(onEmailNotVerified: (String) -> Unit) {
         if (!canSubmit) return
-
-        isLoading = true
-        errorMessage = null
-
-        viewModelScope.launch {
-            when (val result = authRepository.login(email, password)) {
-                is LoginResult.Success -> onSuccess(result.session)
-                is LoginResult.InvalidCredentials -> errorMessage = result.message
-                is LoginResult.EmailNotVerified -> errorMessage = result.message
-                is LoginResult.ValidationError -> errorMessage = result.message
-                is LoginResult.WrongProfile -> errorMessage = result.message
-                is LoginResult.NetworkError ->
-                    errorMessage = "Não foi possível conectar. Verifique sua internet e tente novamente."
-                is LoginResult.UnknownError -> errorMessage = result.message
-            }
-            isLoading = false
-        }
+        val typed = email.trim()
+        submit(
+            action = { authRepository.login(typed, password) },
+            onEmailNotVerified = {
+                viewModelScope.launch { authRepository.resendConfirmationCode(typed) }
+                onEmailNotVerified(typed)
+            },
+            onSuccess = { signedIn = true }
+        )
     }
 }

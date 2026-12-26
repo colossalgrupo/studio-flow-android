@@ -18,15 +18,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
-
-private const val SPLASH_DURATION_MS = 1200L
+import com.colossalgrupo.studioflow.domain.repository.SessionState
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun SplashScreen(onFinished: () -> Unit) {
-    LaunchedEffect(Unit) {
-        delay(SPLASH_DURATION_MS)
-        onFinished()
+fun SplashScreen(
+    onFinished: (SessionState) -> Unit,
+    viewModel: SplashViewModel = koinViewModel()
+) {
+    LaunchedEffect(viewModel.session) {
+        viewModel.session?.let(onFinished)
     }
 
     Surface(
@@ -47,7 +48,7 @@ fun SplashScreen(onFinished: () -> Unit) {
                 modifier = Modifier.size(64.dp)
             )
             Text(
-                text = "Studio Schedule",
+                text = "Studio Schedulle",
                 color = MaterialTheme.colorScheme.onPrimary,
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
