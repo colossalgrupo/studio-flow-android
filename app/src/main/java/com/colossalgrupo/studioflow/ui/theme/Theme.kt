@@ -15,8 +15,8 @@ import androidx.core.view.WindowCompat
 private val StudioScheduleLightColorScheme = lightColorScheme(
     primary = EmeraldLight,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFB7E4D9),
-    onPrimaryContainer = Color(0xFF00201A),
+    primaryContainer = Color(0xFFBDEFCB),
+    onPrimaryContainer = Color(0xFF00210A),
     secondary = GoldLight,
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFF3DDB6),
@@ -35,9 +35,9 @@ private val StudioScheduleLightColorScheme = lightColorScheme(
 
 private val StudioScheduleDarkColorScheme = darkColorScheme(
     primary = EmeraldDark,
-    onPrimary = Color(0xFF00382E),
-    primaryContainer = Color(0xFF005042),
-    onPrimaryContainer = Color(0xFFB7E4D9),
+    onPrimary = Color(0xFF003915),
+    primaryContainer = Color(0xFF005321),
+    onPrimaryContainer = Color(0xFFBDEFCB),
     secondary = GoldDark,
     onSecondary = Color(0xFF422D00),
     secondaryContainer = Color(0xFF5C4200),
