@@ -2,9 +2,9 @@ package com.colossalgrupo.studioflow.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Accent — "salon green"
-val EmeraldLight = Color(0xFF0F6B5C)
-val EmeraldDark = Color(0xFF48C7A6)
+// Accent — logo green
+val EmeraldLight = Color(0xFF0A7A33)
+val EmeraldDark = Color(0xFF3DD66F)
 
 // Gold — highlight for the Diamond plan
 val GoldLight = Color(0xFFB8863A)
