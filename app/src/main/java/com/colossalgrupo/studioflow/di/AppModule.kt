@@ -10,7 +10,6 @@ import com.colossalgrupo.studioflow.data.remote.SessionEvents
 import com.colossalgrupo.studioflow.data.remote.TokenAuthenticator
 import com.colossalgrupo.studioflow.data.repository.InMemoryEstablishmentRepository
 import com.colossalgrupo.studioflow.data.repository.RemoteAuthRepository
-import com.colossalgrupo.studioflow.data.social.AppleSignIn
 import com.colossalgrupo.studioflow.domain.repository.AuthRepository
 import com.colossalgrupo.studioflow.domain.repository.EstablishmentRepository
 import com.colossalgrupo.studioflow.ui.auth.CodeViewModel
@@ -34,7 +33,6 @@ object AppModule {
         // Dados locais e rede
         single { SecureSessionStorage(androidContext()) } bind SessionStorage::class
         singleOf(::SessionEvents)
-        singleOf(::AppleSignIn)
 
         // Sem autenticação: cadastro, login, recuperação e renovação da sessão.
         single<AuthApi> {

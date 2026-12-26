@@ -20,7 +20,6 @@ interface AuthRepository {
     suspend fun checkPasswordCode(email: String, codigo: String): AuthResult
     suspend fun resetPassword(email: String, codigo: String, novaSenha: String): AuthResult
     suspend fun loginWithGoogle(idToken: String): AuthResult
-    suspend fun loginWithApple(code: String, verifier: String): AuthResult
     fun currentSession(): AuthSession?
     /** Confere a sessão salva no servidor, renovando o token se preciso. */
     suspend fun checkSession(): SessionState

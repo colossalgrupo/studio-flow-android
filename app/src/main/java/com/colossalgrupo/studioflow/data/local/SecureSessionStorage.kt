@@ -49,16 +49,10 @@ class SecureSessionStorage(context: Context) : SessionStorage {
             .apply()
     }
 
-    /** Segredo do login com Apple em andamento; sobrevive à ida ao navegador. */
-    var appleVerifier: String?
-        get() = preferences.getString(KEY_APPLE_VERIFIER, null)
-        set(value) = preferences.edit().putString(KEY_APPLE_VERIFIER, value).apply()
-
     private companion object {
         const val PREFERENCES_NAME = "studio_schedule_secure_session"
         const val KEY_TOKEN = "token"
         const val KEY_REFRESH = "refresh_token"
-        const val KEY_APPLE_VERIFIER = "apple_verifier"
         const val KEY_NOME = "nome"
         const val KEY_EMAIL = "email"
     }

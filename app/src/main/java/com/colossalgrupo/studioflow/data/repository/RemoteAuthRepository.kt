@@ -3,7 +3,6 @@ package com.colossalgrupo.studioflow.data.repository
 import com.colossalgrupo.studioflow.data.local.SessionStorage
 import com.colossalgrupo.studioflow.data.remote.AccountApi
 import com.colossalgrupo.studioflow.data.remote.AuthApi
-import com.colossalgrupo.studioflow.data.remote.dto.AppleExchangeDto
 import com.colossalgrupo.studioflow.data.remote.dto.CodeDto
 import com.colossalgrupo.studioflow.data.remote.dto.EmailDto
 import com.colossalgrupo.studioflow.data.remote.dto.ErrorResponseDto
@@ -70,10 +69,6 @@ class RemoteAuthRepository(
 
     override suspend fun loginWithGoogle(idToken: String) = call {
         open(authApi.google(GoogleLoginDto(idToken)))
-    }
-
-    override suspend fun loginWithApple(code: String, verifier: String) = call {
-        open(authApi.apple(AppleExchangeDto(code, verifier)))
     }
 
     override fun currentSession(): AuthSession? = sessionStorage.get()

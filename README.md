@@ -70,7 +70,7 @@ Tipografia usa a escala padrão do Material 3 com a fonte do sistema
 ## Telas iniciais
 
 1. **Splash** — logo/nome do app.
-2. **Entrar** — e-mail e senha, Google ou Apple. Contas de Empreendedor são
+2. **Entrar** — e-mail e senha ou Google. Contas de Empreendedor são
    recusadas (esse perfil usa o painel web).
 3. **Criar conta** — ativada com um código de 6 dígitos enviado por e-mail.
 4. **Recuperar senha** — código por e-mail e nova senha.
@@ -88,10 +88,8 @@ Propriedades do Gradle (em `~/.gradle/gradle.properties` ou com `-P`):
 |---|---|
 | `apiBaseUrl` | URL do backend no build de debug, com `/` no final. Padrão: `http://10.0.2.2:8080/` (emulador). Em celular físico, use o IP do computador. |
 | `googleClientId` | ID do cliente OAuth "Aplicativo da Web" (o mesmo de `GOOGLE_CLIENT_ID` no backend). Também é preciso um cliente OAuth "Android" com o pacote `com.colossalgrupo.studioflow` e o SHA-1 da assinatura. |
-| `appleClientId` | Services ID da Apple (o mesmo de `APPLE_CLIENT_ID` no backend), com `https://api.studioschedulle.com.br/api/auth/app/apple/callback` como URL de retorno. |
 
-Sem os IDs, os botões do Google e da Apple avisam que o login ainda não está
-disponível.
+Sem o ID, o botão do Google avisa que o login ainda não está disponível.
 
 ## Como rodar
 

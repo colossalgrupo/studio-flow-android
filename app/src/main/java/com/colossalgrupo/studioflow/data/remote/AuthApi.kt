@@ -1,6 +1,5 @@
 package com.colossalgrupo.studioflow.data.remote
 
-import com.colossalgrupo.studioflow.data.remote.dto.AppleExchangeDto
 import com.colossalgrupo.studioflow.data.remote.dto.CodeDto
 import com.colossalgrupo.studioflow.data.remote.dto.EmailDto
 import com.colossalgrupo.studioflow.data.remote.dto.GoogleLoginDto
@@ -40,9 +39,6 @@ interface AuthApi {
 
     @POST("api/auth/app/google")
     suspend fun google(@Body request: GoogleLoginDto): SessionDto
-
-    @POST("api/auth/app/apple/trocar")
-    suspend fun apple(@Body request: AppleExchangeDto): SessionDto
 
     /** Síncrono de propósito: é chamado de dentro do Authenticator do OkHttp. */
     @POST("api/auth/app/refresh")

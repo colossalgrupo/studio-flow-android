@@ -24,9 +24,6 @@ data class RefreshDto(val refreshToken: String)
 data class GoogleLoginDto(val idToken: String)
 
 @Serializable
-data class AppleExchangeDto(val code: String, val verificador: String)
-
-@Serializable
 data class MessageDto(val message: String)
 
 @Serializable

@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -29,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -122,7 +120,7 @@ fun PrimaryButton(text: String, enabled: Boolean, loading: Boolean = false, onCl
 }
 
 @Composable
-fun SocialButtons(enabled: Boolean, onGoogle: () -> Unit, onApple: () -> Unit) {
+fun SocialButtons(enabled: Boolean, onGoogle: () -> Unit) {
     OutlinedButton(
         onClick = onGoogle,
         enabled = enabled,
@@ -130,14 +128,6 @@ fun SocialButtons(enabled: Boolean, onGoogle: () -> Unit, onApple: () -> Unit) {
             .fillMaxWidth()
             .heightIn(min = 48.dp)
     ) { Text("Continuar com Google") }
-    Button(
-        onClick = onApple,
-        enabled = enabled,
-        colors = ButtonDefaults.buttonColors(containerColor = Color.Black, contentColor = Color.White),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-    ) { Text("Continuar com Apple") }
     Row(verticalAlignment = Alignment.CenterVertically) {
         HorizontalDivider(Modifier.weight(1f))
         Text("ou", Modifier.padding(horizontal = 12.dp))

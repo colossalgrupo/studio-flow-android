@@ -18,11 +18,9 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // IDs públicos do login social, lidos de gradle.properties (vazio = indisponível).
+        // ID público do login com Google, lido de gradle.properties (vazio = indisponível).
         val googleClientId = providers.gradleProperty("googleClientId").getOrElse("")
-        val appleClientId = providers.gradleProperty("appleClientId").getOrElse("")
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
-        buildConfigField("String", "APPLE_CLIENT_ID", "\"$appleClientId\"")
     }
 
     buildTypes {
@@ -73,7 +71,6 @@ dependencies {
     implementation(libs.okhttp.logging.interceptor)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.security.crypto)
-    implementation(libs.androidx.browser)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.googleid)
