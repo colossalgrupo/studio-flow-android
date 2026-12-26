@@ -2,20 +2,26 @@ package com.colossalgrupo.studioflow.domain.repository
 
 import com.colossalgrupo.studioflow.domain.model.AuthSession
 
-sealed class LoginResult {
-    data class Success(val session: AuthSession) : LoginResult()
-    data class InvalidCredentials(val message: String) : LoginResult()
-    data class EmailNotVerified(val message: String) : LoginResult()
-    data class ValidationError(val message: String) : LoginResult()
-    // Este app é só para o cliente final — uma conta de Empreendedor autentica
-    // normalmente no backend, mas não tem o que fazer aqui.
-    data class WrongProfile(val message: String) : LoginResult()
-    data object NetworkError : LoginResult()
-    data class UnknownError(val message: String) : LoginResult()
+sealed interface AuthResult {
+    data object Success : AuthResult
+    /** A conta existe, mas o e-mail ainda não foi confirmado. */
+    data object EmailNotVerified : AuthResult
+    data class Failure(val message: String) : AuthResult
 }
 
+enum class SessionState { ACTIVE, EXPIRED, NONE }
+
 interface AuthRepository {
-    suspend fun login(email: String, senha: String): LoginResult
+    suspend fun login(email: String, senha: String): AuthResult
+    suspend fun register(nome: String, email: String, senha: String): AuthResult
+    suspend fun confirmEmail(email: String, codigo: String): AuthResult
+    suspend fun resendConfirmationCode(email: String): AuthResult
+    suspend fun requestPasswordCode(email: String): AuthResult
+    suspend fun checkPasswordCode(email: String, codigo: String): AuthResult
+    suspend fun resetPassword(email: String, codigo: String, novaSenha: String): AuthResult
+    suspend fun loginWithGoogle(idToken: String): AuthResult
     fun currentSession(): AuthSession?
-    fun logout()
+    /** Confere a sessão salva no servidor, renovando o token se preciso. */
+    suspend fun checkSession(): SessionState
+    suspend fun logout()
 }

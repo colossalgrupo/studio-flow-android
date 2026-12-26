@@ -8,8 +8,8 @@ quem busca um estabelecimento, agenda um horário e paga. O dono do
 estabelecimento (perfil Empreendedor) usa o painel web, em outro repositório
 (`studio-flow-web`), não este app.
 
-> Login e autenticação já conversam com o backend real (`studio-flow-backend`).
-> O restante do fluxo (busca de estabelecimento, agendamento e pagamento) ainda
+> Cadastro, login e recuperação de senha conversam com o backend real
+> (`studio-flow-backend`, rotas `/api/auth/app`). O restante do fluxo (busca de estabelecimento, agendamento e pagamento) ainda
 > usa dados mockados — ver o roadmap abaixo.
 
 ## Stack
@@ -70,11 +70,26 @@ Tipografia usa a escala padrão do Material 3 com a fonte do sistema
 ## Telas iniciais
 
 1. **Splash** — logo/nome do app.
-2. **Login** — e-mail/senha, autentica contra `POST /api/auth/login` do
-   backend. Uma conta de Empreendedor autentica normalmente mas é rejeitada
-   aqui (esse perfil não tem o que fazer neste app).
-3. **Home do Cliente** — lista mock de estabelecimentos/profissionais, com
-   botão "Agendar" (fluxo de agendamento e pagamento ainda por vir).
+2. **Entrar** — e-mail e senha ou Google. Contas de Empreendedor são
+   recusadas (esse perfil usa o painel web).
+3. **Criar conta** — ativada com um código de 6 dígitos enviado por e-mail.
+4. **Recuperar senha** — código por e-mail e nova senha.
+5. **Home do Cliente** — lista mock de estabelecimentos (agendamento e
+   pagamento ainda por vir).
+
+A sessão usa um access token de 15 minutos, renovado sozinho, e um refresh
+token de 24 horas. Depois disso o app pede o login de novo.
+
+## Configuração
+
+Propriedades do Gradle (em `~/.gradle/gradle.properties` ou com `-P`):
+
+| Propriedade | Uso |
+|---|---|
+| `apiBaseUrl` | URL do backend no build de debug, com `/` no final. Padrão: `http://10.0.2.2:8080/` (emulador). Em celular físico, use o IP do computador. |
+| `googleClientId` | ID do cliente OAuth "Aplicativo da Web" (o mesmo de `GOOGLE_CLIENT_ID` no backend). Também é preciso um cliente OAuth "Android" com o pacote `com.colossalgrupo.studioflow` e o SHA-1 da assinatura. |
+
+Sem o ID, o botão do Google avisa que o login ainda não está disponível.
 
 ## Como rodar
 

@@ -1,7 +1,8 @@
 package com.colossalgrupo.studioflow.domain.model
 
 data class AuthSession(
-    val token: String,
+    val accessToken: String,
+    val refreshToken: String,
     val nome: String,
     val email: String
 )
