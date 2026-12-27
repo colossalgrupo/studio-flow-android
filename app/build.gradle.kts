@@ -23,12 +23,31 @@ android {
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
     }
 
+    // Um app por ambiente: hml (testes) e prod (clientes). O applicationId diferente deixa os
+    // dois instalados no mesmo aparelho. A URL de cada um fica em gradle.properties.
+    flavorDimensions += "ambiente"
+    productFlavors {
+        create("hml") {
+            dimension = "ambiente"
+            applicationIdSuffix = ".hml"
+            versionNameSuffix = "-hml"
+            val apiUrl = providers.gradleProperty("apiBaseUrlHml").get()
+            buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
+        }
+        create("prod") {
+            dimension = "ambiente"
+            val apiUrl = providers.gradleProperty("apiBaseUrlProd").get()
+            buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
+        }
+    }
+
     buildTypes {
         debug {
-            // Padrão: servidor real, para o app de teste funcionar no celular. Para um backend
-            // local, passe -PapiBaseUrl (no emulador: http://10.0.2.2:8080/).
-            val debugApiUrl = providers.gradleProperty("apiBaseUrl").getOrElse("https://api.studioschedulle.com.br/")
-            buildConfigField("String", "API_BASE_URL", "\"$debugApiUrl\"")
+            // Para um backend local, passe -PapiBaseUrl (no emulador: http://10.0.2.2:8080/).
+            // Só vale no debug, e substitui a URL do ambiente.
+            providers.gradleProperty("apiBaseUrl").orNull?.let {
+                buildConfigField("String", "API_BASE_URL", "\"$it\"")
+            }
         }
         release {
             isMinifyEnabled = false
@@ -36,7 +55,6 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            buildConfigField("String", "API_BASE_URL", "\"https://api.studioschedulle.com.br/\"")
         }
     }
 

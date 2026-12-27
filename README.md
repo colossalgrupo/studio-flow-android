@@ -58,14 +58,29 @@ Tema claro, verdes da logo (`#0A7A33` e `#064E22`), fonte Plus Jakarta Sans
 A sessão usa um access token de 15 minutos, renovado sozinho, e um refresh
 token de 24 horas. Depois disso o app pede o login de novo.
 
+## Ambientes
+
+O app tem duas versões (product flavors), que podem ficar instaladas juntas no
+mesmo aparelho:
+
+| Versão | Pacote | Nome no aparelho | Backend |
+|---|---|---|---|
+| `hml` | `com.colossalgrupo.studioflow.hml` | Studio Schedulle HML | `apiBaseUrlHml` |
+| `prod` | `com.colossalgrupo.studioflow` | Studio Schedulle | `apiBaseUrlProd` |
+
+> O servidor de homologação ainda não existe. Até ele entrar no ar, a versão
+> `hml` abre, mas não conecta. Use `prod`.
+
 ## Configuração
 
-Propriedades do Gradle (em `~/.gradle/gradle.properties` ou com `-P`):
+Propriedades do Gradle (em `gradle.properties`, `~/.gradle/gradle.properties` ou com `-P`):
 
 | Propriedade | Uso |
 |---|---|
-| `apiBaseUrl` | URL do backend no build de debug, com `/` no final. Padrão: `https://api.studioschedulle.com.br/`. Para um backend local, use `http://10.0.2.2:8080/` no emulador ou o IP do computador no celular. |
-| `googleClientId` | ID do cliente OAuth "Aplicativo da Web" (o mesmo de `GOOGLE_CLIENT_ID` no backend). Também é preciso um cliente OAuth "Android" com o pacote `com.colossalgrupo.studioflow` e o SHA-1 da assinatura. |
+| `apiBaseUrlHml` | URL do backend de homologação, com `/` no final. |
+| `apiBaseUrlProd` | URL do backend de produção, com `/` no final. |
+| `apiBaseUrl` | Opcional, só no debug: substitui a URL das duas versões. Para um backend local, use `http://10.0.2.2:8080/` no emulador ou o IP do computador no celular. |
+| `googleClientId` | ID do cliente OAuth "Aplicativo da Web" (o mesmo de `GOOGLE_CLIENT_ID` no backend). Cada pacote também precisa do seu cliente OAuth "Android", com o SHA-1 da assinatura. |
 
 Sem o ID, o botão do Google avisa que o login ainda não está disponível.
 
@@ -75,12 +90,13 @@ Sem o ID, o botão do Google avisa que o login ainda não está disponível.
    compatível — veja `gradle/libs.versions.toml`).
 2. Deixe o Android Studio sincronizar o Gradle e baixar o SDK necessário
    (`compileSdk 35`).
-3. Rode o app em um emulador ou dispositivo físico (`minSdk 26`).
+3. Em **Build Variants**, escolha `prodDebug` ou `hmlDebug`.
+4. Rode o app em um emulador ou dispositivo físico (`minSdk 26`).
 
 Ou via linha de comando, com o Android SDK configurado:
 
 ```bash
-./gradlew assembleDebug
+./gradlew assembleProdDebug   # ou assembleHmlDebug
 ```
 
 ## Pendências
