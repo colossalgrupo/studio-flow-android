@@ -21,6 +21,7 @@ import com.colossalgrupo.studioflow.domain.repository.SessionState
 import kotlinx.serialization.json.Json
 import retrofit2.HttpException
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 
 private const val NETWORK_ERROR = "Não foi possível conectar. Verifique sua internet e tente novamente."
 private const val GENERIC_ERROR = "Algo deu errado. Tente novamente."
@@ -114,6 +115,11 @@ class RemoteAuthRepository(
             if (unverifiedOn403 && e.code() == 403) AuthResult.EmailNotVerified else AuthResult.Failure(e.readMessage())
         } catch (e: IOException) {
             AuthResult.Failure(NETWORK_ERROR)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Resposta inesperada: a pessoa precisa ver que falhou.
+            AuthResult.Failure(GENERIC_ERROR)
         }
 
     private fun HttpException.readMessage(): String {

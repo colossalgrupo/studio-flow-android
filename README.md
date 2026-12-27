@@ -8,9 +8,8 @@ quem busca um estabelecimento, agenda um horário e paga. O dono do
 estabelecimento (perfil Empreendedor) usa o painel web, em outro repositório
 (`studio-flow-web`), não este app.
 
-> Cadastro, login e recuperação de senha conversam com o backend real
-> (`studio-flow-backend`, rotas `/api/auth/app`). O restante do fluxo (busca de estabelecimento, agendamento e pagamento) ainda
-> usa dados mockados — ver o roadmap abaixo.
+> O app conversa com o backend real (`studio-flow-backend`): autenticação em
+> `/api/auth/app` e o restante em `/api/app`.
 
 ## Stack
 
@@ -25,24 +24,15 @@ estabelecimento (perfil Empreendedor) usa o painel web, em outro repositório
 
 ```
 app/src/main/java/com/colossalgrupo/studioflow/
-├── domain/
-│   ├── model/        # Establishment, AuthSession, etc.
-│   └── repository/   # Interfaces de repositório
+├── domain/            # Modelos e interfaces de repositório
 ├── data/
-│   ├── remote/        # Retrofit/OkHttp, DTOs, interceptor de autenticação
-│   ├── local/          # Sessão autenticada (token) cifrada no device
-│   ├── mock/           # Dados mock (estabelecimentos, horários) — só o que
-│   │                    ainda não tem endpoint real
-│   └── repository/     # Implementações (RemoteAuthRepository já é real;
-│                          o resto ainda é em memória)
-├── di/                # Injeção de dependências com Koin (AppModule)
-└── ui/
-    ├── theme/         # Cores, tipografia e ColorScheme (light/dark)
-    ├── navigation/    # Grafo de navegação (NavHost) e rotas
-    ├── splash/        # Splash screen
-    ├── auth/          # Login (autenticação real via backend)
-    ├── client/         # Home do cliente (lista de estabelecimentos + agendar)
-    └── components/     # Composables reutilizáveis
+│   ├── remote/        # Retrofit/OkHttp, DTOs e autenticação
+│   ├── local/         # Sessão cifrada no aparelho
+│   ├── location/      # Posição e distâncias (Geocoder do aparelho)
+│   └── repository/
+├── di/                # Koin (AppModule)
+└── ui/                # theme, components, navigation, onboarding, splash,
+                       # auth, home, booking e appointments
 ```
 
 Cada tela segue o padrão `Screen` (Composable) + `ViewModel` (estado e
@@ -53,29 +43,17 @@ tudo é declarado em `di/AppModule.kt`, o Koin é iniciado em
 
 ## Tema visual
 
-Paleta baseada no plano de produto do Studio Schedule (Material 3 `ColorScheme`,
-com suporte a light e dark):
+Tema claro, verdes da logo (`#0A7A33` e `#064E22`), fonte Plus Jakarta Sans
+(licença OFL). Componentes compartilhados em `ui/components/Ds.kt`.
 
-| Papel                        | Light     | Dark      |
-|-------------------------------|-----------|-----------|
-| Accent ("salon green")        | `#0F6B5C` | `#48C7A6` |
-| Gold (destaque plano Diamond)  | `#B8863A` | `#D9A857` |
-| Rose (tag de categoria)        | `#B15A46` | `#D98A73` |
-| Fundo                          | `#F5F6F3` | `#101513` |
-| Superfície                     | `#FFFFFF` | `#161D1A` |
+## Fluxos
 
-Tipografia usa a escala padrão do Material 3 com a fonte do sistema
-(Roboto).
-
-## Telas iniciais
-
-1. **Splash** — logo/nome do app.
-2. **Entrar** — e-mail e senha ou Google. Contas de Empreendedor são
-   recusadas (esse perfil usa o painel web).
-3. **Criar conta** — ativada com um código de 6 dígitos enviado por e-mail.
-4. **Recuperar senha** — código por e-mail e nova senha.
-5. **Home do Cliente** — lista mock de estabelecimentos (agendamento e
-   pagamento ainda por vir).
+1. Boas-vindas, login (e-mail ou Google), cadastro com código e recuperação de senha.
+2. Localização, busca de estabelecimentos por categoria e distância.
+3. Serviço, profissional, dia e horário, revisão.
+4. Pagamento (Pix ou cartão na página da Asaas), quando ligado no servidor;
+   desligado, o pagamento é feito no local.
+5. Agenda (remarcar, cancelar, como chegar) e perfil.
 
 A sessão usa um access token de 15 minutos, renovado sozinho, e um refresh
 token de 24 horas. Depois disso o app pede o login de novo.
@@ -105,15 +83,7 @@ Ou via linha de comando, com o Android SDK configurado:
 ./gradlew assembleDebug
 ```
 
-## Roadmap (fora do escopo desta etapa)
+## Pendências
 
-- Repositório de estabelecimentos via API real (`GET /api/estabelecimentos`),
-  no lugar do mock.
-- Fluxo de agendamento: seleção de serviço/horário e criação do agendamento
-  via API.
-- Checkout: tela de pagamento (Pix/cartão), campo de CPF (exigido pelo
-  gateway Asaas) e exibição do QR code Pix quando o pagamento ficar pendente.
-- Busca por localização e avaliações reais de clientes.
-- Split de pagamento entre plataforma/estabelecimento/profissional e planos
-  de assinatura (Standard/Black/Diamond) são regras do backend e do painel
-  web do Empreendedor — não deste app.
+- Avaliações, favoritos, fotos reais e lembretes no aparelho.
+- Testar o pagamento no sandbox antes de ligar no servidor.

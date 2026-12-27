@@ -1,8 +1,26 @@
 package com.colossalgrupo.studioflow.ui.navigation
 
+import com.colossalgrupo.studioflow.data.location.LocationService
+import com.colossalgrupo.studioflow.ui.appointments.DetailScreen
+import com.colossalgrupo.studioflow.ui.booking.AppointmentViewModel
+import com.colossalgrupo.studioflow.ui.booking.BookingSession
+import com.colossalgrupo.studioflow.ui.booking.DateTimeScreen
+import com.colossalgrupo.studioflow.ui.booking.PaymentScreen
+import com.colossalgrupo.studioflow.ui.booking.PaymentWaitScreen
+import com.colossalgrupo.studioflow.ui.booking.PlaceScreen
+import com.colossalgrupo.studioflow.ui.booking.ProfessionalScreen
+import com.colossalgrupo.studioflow.ui.booking.ReviewScreen
+import com.colossalgrupo.studioflow.ui.booking.ServiceScreen
+import com.colossalgrupo.studioflow.ui.booking.SuccessScreen
+import com.colossalgrupo.studioflow.ui.components.AppButton
+import com.colossalgrupo.studioflow.ui.components.ResultScreen
+import com.colossalgrupo.studioflow.ui.home.HomeScreen
+import com.colossalgrupo.studioflow.ui.home.LocationScreen
+import com.colossalgrupo.studioflow.ui.onboarding.OnboardingScreen
+import org.koin.androidx.compose.koinViewModel
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavHostController
@@ -17,15 +35,15 @@ import com.colossalgrupo.studioflow.ui.auth.ForgotPasswordScreen
 import com.colossalgrupo.studioflow.ui.auth.LoginScreen
 import com.colossalgrupo.studioflow.ui.auth.NewPasswordScreen
 import com.colossalgrupo.studioflow.ui.auth.RegisterScreen
-import com.colossalgrupo.studioflow.ui.auth.StatusScreen
-import com.colossalgrupo.studioflow.ui.client.ClientHomeScreen
 import com.colossalgrupo.studioflow.ui.splash.SplashScreen
 import org.koin.compose.koinInject
 
 @Composable
 fun StudioScheduleNavHost(
     navController: NavHostController = rememberNavController(),
-    sessionEvents: SessionEvents = koinInject()
+    sessionEvents: SessionEvents = koinInject(),
+    location: LocationService = koinInject(),
+    booking: BookingSession = koinInject()
 ) {
     /** Vai para um destino e descarta tudo o que estava na pilha. */
     fun restartAt(route: String) {
@@ -43,9 +61,10 @@ fun StudioScheduleNavHost(
                 onFinished = { session ->
                     restartAt(
                         when (session) {
-                            SessionState.ACTIVE -> Screen.ClientHome.route
+                            SessionState.ACTIVE -> Screen.Home.route
                             SessionState.EXPIRED -> Screen.SessionExpired.route
-                            SessionState.NONE -> Screen.Login.route
+                            SessionState.NONE ->
+                                if (location.onboardingSeen) Screen.Login.route else Screen.Onboarding.route
                         }
                     )
                 }
@@ -54,7 +73,7 @@ fun StudioScheduleNavHost(
 
         composable(Screen.Login.route) {
             LoginScreen(
-                onSignedIn = { restartAt(Screen.ClientHome.route) },
+                onSignedIn = { restartAt(Screen.Home.route) },
                 onRegister = { navController.navigate(Screen.Register.route) },
                 onForgotPassword = { navController.navigate(Screen.ForgotPassword.route) },
                 onEmailNotVerified = { navController.navigate(Screen.Code.route(CodePurpose.SIGN_UP, it)) }
@@ -65,7 +84,7 @@ fun StudioScheduleNavHost(
             RegisterScreen(
                 onBack = { navController.popBackStack() },
                 onCodeSent = { navController.navigate(Screen.Code.route(CodePurpose.SIGN_UP, it)) },
-                onSignedIn = { restartAt(Screen.ClientHome.route) }
+                onSignedIn = { restartAt(Screen.Home.route) }
             )
         }
 
@@ -86,13 +105,9 @@ fun StudioScheduleNavHost(
         }
 
         composable(Screen.Activated.route) {
-            StatusScreen(
-                icon = Icons.Filled.CheckCircle,
-                title = "Conta ativada",
-                message = "Seu e-mail foi confirmado. Agora é só escolher onde agendar.",
-                action = "Começar",
-                onAction = { restartAt(Screen.ClientHome.route) }
-            )
+            ResultScreen(icon = Icons.Outlined.Check, title = "Conta ativada", message = "Seu e-mail foi confirmado. Agora é só escolher onde agendar.") {
+                AppButton("Começar") { restartAt(Screen.Home.route) }
+            }
         }
 
         composable(Screen.ForgotPassword.route) {
@@ -112,27 +127,135 @@ fun StudioScheduleNavHost(
         }
 
         composable(Screen.PasswordChanged.route) {
-            StatusScreen(
-                icon = Icons.Filled.CheckCircle,
-                title = "Senha alterada",
-                message = "Entre com a sua nova senha.",
-                action = "Ir para o login",
-                onAction = { restartAt(Screen.Login.route) }
-            )
+            ResultScreen(icon = Icons.Outlined.Check, title = "Senha alterada", message = "Entre com a sua nova senha.") {
+                AppButton("Ir para o login") { restartAt(Screen.Login.route) }
+            }
         }
 
         composable(Screen.SessionExpired.route) {
-            StatusScreen(
-                icon = Icons.Filled.Lock,
-                title = "Sua sessão expirou",
-                message = "Por segurança, entre de novo para continuar.",
-                action = "Entrar novamente",
-                onAction = { restartAt(Screen.Login.route) }
+            ResultScreen(icon = Icons.Outlined.Lock, title = "Sua sessão expirou", message = "Por segurança, entre de novo para continuar.") {
+                AppButton("Entrar novamente") { restartAt(Screen.Login.route) }
+            }
+        }
+
+        composable(Screen.Onboarding.route) {
+            OnboardingScreen(onFinish = {
+                location.onboardingSeen = true
+                restartAt(Screen.Login.route)
+            })
+        }
+
+        composable(Screen.Home.route) {
+            HomeScreen(
+                onPlace = { navController.navigate(Screen.Place.route(it)) },
+                onAppointment = { navController.navigate(Screen.Detail.route(it)) },
+                onChangeLocation = { navController.navigate(Screen.Location.route) },
+                onLoggedOut = { restartAt(Screen.Login.route) }
             )
         }
 
-        composable(Screen.ClientHome.route) {
-            ClientHomeScreen(onLoggedOut = { restartAt(Screen.Login.route) })
+        composable(Screen.Location.route) {
+            LocationScreen(onDone = { navController.popBackStack() }, onBack = { navController.popBackStack() })
+        }
+
+        composable(Screen.Place.route) { entry ->
+            PlaceScreen(
+                id = entry.arguments?.getString("id").orEmpty(),
+                onBack = { navController.popBackStack() },
+                onContinue = { navController.navigate(Screen.Service.route) }
+            )
+        }
+
+        composable(Screen.Service.route) {
+            ServiceScreen(
+                onBack = { navController.popBackStack() },
+                onContinue = { navController.navigate(Screen.Professional.route) }
+            )
+        }
+
+        composable(Screen.Professional.route) {
+            ProfessionalScreen(
+                onBack = { navController.popBackStack() },
+                onContinue = { navController.navigate(Screen.DateTime.route) }
+            )
+        }
+
+        composable(Screen.DateTime.route) {
+            DateTimeScreen(
+                serviceId = booking.service?.id.orEmpty(),
+                professionalId = booking.professional?.id,
+                step = true,
+                actionText = "Continuar",
+                onBack = { navController.popBackStack() },
+                onChosen = { navController.navigate(Screen.Review.route) }
+            )
+        }
+
+        composable(Screen.Review.route) {
+            ReviewScreen(
+                onBack = { navController.popBackStack() },
+                onBooked = {
+                    // O agendamento já existe: voltar não deve repetir o fluxo.
+                    navController.popBackStack(Screen.Home.route, inclusive = false)
+                    val next = if (it.status == "PENDENTE_PAGAMENTO") Screen.Payment.route(it.id) else Screen.Success.route(it.id)
+                    navController.navigate(next)
+                }
+            )
+        }
+
+        composable(Screen.Payment.route) { entry ->
+            val id = entry.arguments?.getString("id").orEmpty()
+            PaymentScreen(
+                id = id,
+                onBack = { navController.popBackStack() },
+                onStarted = { navController.navigate(Screen.PaymentWait.route(id)) }
+            )
+        }
+
+        composable(Screen.PaymentWait.route) { entry ->
+            val id = entry.arguments?.getString("id").orEmpty()
+            PaymentWaitScreen(
+                id = id,
+                onBack = { navController.popBackStack() },
+                onApproved = {
+                    navController.popBackStack(Screen.Home.route, inclusive = false)
+                    navController.navigate(Screen.Success.route(id))
+                },
+                onRetry = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.Success.route) { entry ->
+            SuccessScreen(
+                id = entry.arguments?.getString("id").orEmpty(),
+                onAgenda = { navController.popBackStack(Screen.Home.route, inclusive = false) }
+            )
+        }
+
+        composable(Screen.Detail.route) { entry ->
+            DetailScreen(
+                id = entry.arguments?.getString("id").orEmpty(),
+                onBack = { navController.popBackStack() },
+                onReschedule = {
+                    navController.navigate(Screen.Reschedule.route(it.id, it.servicoId, it.profissionalId))
+                },
+                onPay = { navController.navigate(Screen.Payment.route(it)) }
+            )
+        }
+
+        composable(Screen.Reschedule.route) { entry ->
+            val id = entry.arguments?.getString("id").orEmpty()
+            val viewModel: AppointmentViewModel = koinViewModel()
+            DateTimeScreen(
+                serviceId = entry.arguments?.getString("serviceId").orEmpty(),
+                professionalId = entry.arguments?.getString("professionalId"),
+                step = false,
+                actionText = "Remarcar",
+                onBack = { navController.popBackStack() },
+                onChosen = { viewModel.reschedule(id, it) { navController.popBackStack() } },
+                error = viewModel.error,
+                loading = viewModel.isLoading
+            )
         }
     }
 }

@@ -40,7 +40,7 @@ fun RegisterScreen(
                 )
         ) {
             Checkbox(checked = viewModel.acceptedTerms, onCheckedChange = null)
-            Text("Aceito os Termos de Uso e a Política de Privacidade", Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp))
+            Text("Tenho 18 anos ou mais e aceito os Termos de Uso e a Política de Privacidade", Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp))
         }
         ErrorText(viewModel.errorMessage)
         PrimaryButton("Criar conta", viewModel.canSubmit, viewModel.isLoading) { viewModel.register(onCodeSent) }

@@ -1,5 +1,9 @@
 package com.colossalgrupo.studioflow.ui.auth
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -8,33 +12,35 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.colossalgrupo.studioflow.R
+import com.colossalgrupo.studioflow.ui.components.AppButton
+import com.colossalgrupo.studioflow.ui.components.AppField
+import com.colossalgrupo.studioflow.ui.components.TopBar
+import com.colossalgrupo.studioflow.ui.theme.Background
+import com.colossalgrupo.studioflow.ui.theme.BrandGradient
+import com.colossalgrupo.studioflow.ui.theme.GreenOnDark
+import com.colossalgrupo.studioflow.ui.theme.Line
+import com.colossalgrupo.studioflow.ui.theme.Muted
 
 /** Tela de formulário rolável, com botão de voltar opcional. */
 @Composable
@@ -43,24 +49,52 @@ fun AuthScaffold(
     onBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Scaffold { padding ->
+    Column(Modifier.fillMaxSize().imePadding()) {
+        TopBar(title, onBack)
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .imePadding()
+                .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            content = content
+        )
+    }
+}
+
+/** Tela de entrada, com o cabeçalho verde da marca. */
+@Composable
+fun BrandScaffold(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxSize().background(BrandGradient).imePadding()) {
+        Column(
+            modifier = Modifier.statusBarsPadding().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
-                }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Image(
+                    painterResource(R.drawable.ic_logo_mark),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(Color.White),
+                    modifier = Modifier.size(34.dp)
+                )
+                Text("Studio Schedulle", style = MaterialTheme.typography.titleSmall, color = Color.White)
             }
-            Text(title, style = MaterialTheme.typography.headlineMedium)
-            content()
+            Text(title, style = MaterialTheme.typography.headlineMedium, color = Color.White)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = GreenOnDark)
         }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .background(Background)
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            content = content
+        )
     }
 }
 
@@ -71,29 +105,7 @@ fun AuthField(
     label: String,
     enabled: Boolean,
     keyboardType: KeyboardType = KeyboardType.Text
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        singleLine = true,
-        enabled = enabled,
-        visualTransformation = if (keyboardType == KeyboardType.Password) {
-            PasswordVisualTransformation()
-        } else {
-            VisualTransformation.None
-        },
-        keyboardOptions = KeyboardOptions(
-            keyboardType = keyboardType,
-            capitalization = if (keyboardType == KeyboardType.Text) {
-                KeyboardCapitalization.Words
-            } else {
-                KeyboardCapitalization.None
-            }
-        ),
-        modifier = Modifier.fillMaxWidth()
-    )
-}
+) = AppField(value, onValueChange, label, enabled = enabled, keyboardType = keyboardType)
 
 @Composable
 fun ErrorText(message: String?) {
@@ -104,64 +116,32 @@ fun ErrorText(message: String?) {
 
 @Composable
 fun PrimaryButton(text: String, enabled: Boolean, loading: Boolean = false, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-    ) {
-        if (loading) {
-            CircularProgressIndicator(Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary)
-        } else {
-            Text(text)
-        }
-    }
+    AppButton(text, enabled = enabled, loading = loading, onClick = onClick)
 }
 
 @Composable
 fun SocialButtons(enabled: Boolean, loading: Boolean, onGoogle: () -> Unit) {
-    OutlinedButton(
-        onClick = onGoogle,
-        enabled = enabled,
+    val shape = RoundedCornerShape(18.dp)
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = 54.dp)
+            .clip(shape)
+            .background(Color.White)
+            .border(1.5.dp, Line, shape)
+            .clickable(enabled = enabled, onClick = onGoogle),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         if (loading) {
-            CircularProgressIndicator(Modifier.size(20.dp))
+            CircularProgressIndicator(Modifier.size(22.dp))
         } else {
-            Text("Continuar com Google")
+            Text("Continuar com Google", style = MaterialTheme.typography.labelLarge)
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        HorizontalDivider(Modifier.weight(1f))
-        Text("ou", Modifier.padding(horizontal = 12.dp))
-        HorizontalDivider(Modifier.weight(1f))
-    }
-}
-
-/** Tela de resultado: ícone, título, explicação e uma ação. */
-@Composable
-fun StatusScreen(icon: ImageVector, title: String, message: String, action: String, onAction: () -> Unit) {
-    Scaffold { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(80.dp))
-                Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 12.dp))
-                Text(message, textAlign = TextAlign.Center)
-            }
-            PrimaryButton(text = action, enabled = true, onClick = onAction)
-        }
+        HorizontalDivider(Modifier.weight(1f), color = Line)
+        Text("ou", Modifier.padding(horizontal = 12.dp), color = Muted)
+        HorizontalDivider(Modifier.weight(1f), color = Line)
     }
 }

@@ -17,5 +17,29 @@ sealed class Screen(val route: String) {
     }
     data object PasswordChanged : Screen("password_changed")
     data object SessionExpired : Screen("session_expired")
-    data object ClientHome : Screen("client_home")
+    data object Onboarding : Screen("onboarding")
+    data object Home : Screen("home")
+    data object Location : Screen("location")
+    data object Place : Screen("place/{id}") {
+        fun route(id: String) = "place/$id"
+    }
+    data object Service : Screen("service")
+    data object Professional : Screen("professional")
+    data object DateTime : Screen("date_time")
+    data object Review : Screen("review")
+    data object Payment : Screen("payment/{id}") {
+        fun route(id: String) = "payment/$id"
+    }
+    data object PaymentWait : Screen("payment_wait/{id}") {
+        fun route(id: String) = "payment_wait/$id"
+    }
+    data object Success : Screen("success/{id}") {
+        fun route(id: String) = "success/$id"
+    }
+    data object Detail : Screen("appointment/{id}") {
+        fun route(id: String) = "appointment/$id"
+    }
+    data object Reschedule : Screen("reschedule/{id}/{serviceId}/{professionalId}") {
+        fun route(id: String, serviceId: String, professionalId: String) = "reschedule/$id/$serviceId/$professionalId"
+    }
 }
