@@ -1,23 +1,19 @@
 package com.colossalgrupo.studioflow.ui.theme
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-// Accent — logo green
-val EmeraldLight = Color(0xFF0A7A33)
-val EmeraldDark = Color(0xFF3DD66F)
+val Green = Color(0xFF0A7A33)
+val GreenDeep = Color(0xFF064E22)
+val GreenSoft = Color(0xFFE6F4EB)
+val GreenOnDark = Color(0xFFD5F1DF)
+val Ink = Color(0xFF0E1F16)
+val Muted = Color(0xFF5A6B61)
+val Line = Color(0xFFE4EAE6)
+val Background = Color(0xFFF6F8F6)
+val Amber = Color(0xFF8A5300)
+val AmberSoft = Color(0xFFFFF3DB)
+val Danger = Color(0xFFB3261E)
+val DangerSoft = Color(0xFFFDECEA)
 
-// Gold — highlight for the Diamond plan
-val GoldLight = Color(0xFFB8863A)
-val GoldDark = Color(0xFFD9A857)
-
-// Rose — category tags
-val RoseLight = Color(0xFFB15A46)
-val RoseDark = Color(0xFFD98A73)
-
-val BackgroundLight = Color(0xFFF5F6F3)
-val SurfaceLight = Color(0xFFFFFFFF)
-val BackgroundDark = Color(0xFF101513)
-val SurfaceDark = Color(0xFF161D1A)
-
-val OnColorLight = Color(0xFF1A1C1B)
-val OnColorDark = Color(0xFFE2E3E0)
+val BrandGradient = Brush.linearGradient(listOf(Color(0xFF0B8A3A), GreenDeep))

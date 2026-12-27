@@ -1,5 +1,14 @@
 package com.colossalgrupo.studioflow.di
 
+import com.colossalgrupo.studioflow.data.location.LocationService
+import com.colossalgrupo.studioflow.data.remote.BookingApi
+import com.colossalgrupo.studioflow.ui.booking.AppointmentViewModel
+import com.colossalgrupo.studioflow.ui.booking.BookingSession
+import com.colossalgrupo.studioflow.ui.booking.PlaceViewModel
+import com.colossalgrupo.studioflow.ui.booking.ReviewViewModel
+import com.colossalgrupo.studioflow.ui.booking.SlotsViewModel
+import com.colossalgrupo.studioflow.ui.home.HomeViewModel
+import com.colossalgrupo.studioflow.ui.home.LocationViewModel
 import com.colossalgrupo.studioflow.data.local.SecureSessionStorage
 import com.colossalgrupo.studioflow.data.local.SessionStorage
 import com.colossalgrupo.studioflow.data.remote.AccountApi
@@ -8,17 +17,14 @@ import com.colossalgrupo.studioflow.data.remote.AuthInterceptor
 import com.colossalgrupo.studioflow.data.remote.NetworkModule
 import com.colossalgrupo.studioflow.data.remote.SessionEvents
 import com.colossalgrupo.studioflow.data.remote.TokenAuthenticator
-import com.colossalgrupo.studioflow.data.repository.InMemoryEstablishmentRepository
 import com.colossalgrupo.studioflow.data.repository.RemoteAuthRepository
 import com.colossalgrupo.studioflow.domain.repository.AuthRepository
-import com.colossalgrupo.studioflow.domain.repository.EstablishmentRepository
 import com.colossalgrupo.studioflow.ui.auth.CodeViewModel
 import com.colossalgrupo.studioflow.ui.auth.ForgotPasswordViewModel
 import com.colossalgrupo.studioflow.ui.auth.LoginViewModel
 import com.colossalgrupo.studioflow.ui.auth.NewPasswordViewModel
 import com.colossalgrupo.studioflow.ui.auth.RegisterViewModel
 import com.colossalgrupo.studioflow.ui.auth.SocialLoginViewModel
-import com.colossalgrupo.studioflow.ui.client.ClientHomeViewModel
 import com.colossalgrupo.studioflow.ui.splash.SplashViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.singleOf
@@ -47,9 +53,18 @@ object AppModule {
             NetworkModule.retrofit(client).create(AccountApi::class.java)
         }
 
+        single<BookingApi> {
+            val client = NetworkModule.clientBuilder()
+                .addInterceptor(AuthInterceptor(get()))
+                .authenticator(TokenAuthenticator(get(), get(), get()))
+                .build()
+            NetworkModule.retrofit(client).create(BookingApi::class.java)
+        }
+
         // Repositórios
         singleOf(::RemoteAuthRepository) bind AuthRepository::class
-        singleOf(::InMemoryEstablishmentRepository) bind EstablishmentRepository::class
+        single { LocationService(androidContext()) }
+        singleOf(::BookingSession)
 
         // ViewModels
         viewModelOf(::SplashViewModel)
@@ -59,6 +74,11 @@ object AppModule {
         viewModelOf(::CodeViewModel)
         viewModelOf(::ForgotPasswordViewModel)
         viewModelOf(::NewPasswordViewModel)
-        viewModelOf(::ClientHomeViewModel)
+        viewModelOf(::HomeViewModel)
+        viewModelOf(::LocationViewModel)
+        viewModelOf(::PlaceViewModel)
+        viewModelOf(::SlotsViewModel)
+        viewModelOf(::ReviewViewModel)
+        viewModelOf(::AppointmentViewModel)
     }
 }

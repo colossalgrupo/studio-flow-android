@@ -1,0 +1,307 @@
+package com.colossalgrupo.studioflow.ui.home
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.AccessibilityNew
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.ContentCut
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Face
+import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.PanTool
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import com.colossalgrupo.studioflow.data.remote.dto.AppointmentDto
+import com.colossalgrupo.studioflow.data.remote.dto.PlaceDto
+import com.colossalgrupo.studioflow.ui.components.AppCard
+import com.colossalgrupo.studioflow.ui.components.AppField
+import com.colossalgrupo.studioflow.ui.components.Badge
+import com.colossalgrupo.studioflow.ui.components.ErrorBlock
+import com.colossalgrupo.studioflow.ui.components.IconTile
+import com.colossalgrupo.studioflow.ui.components.Initials
+import com.colossalgrupo.studioflow.ui.components.Loading
+import com.colossalgrupo.studioflow.ui.components.NavRow
+import com.colossalgrupo.studioflow.ui.components.categoryCover
+import com.colossalgrupo.studioflow.ui.components.categoryLabel
+import com.colossalgrupo.studioflow.ui.components.dayAndTime
+import com.colossalgrupo.studioflow.ui.components.distance
+import com.colossalgrupo.studioflow.ui.components.money
+import com.colossalgrupo.studioflow.ui.theme.Amber
+import com.colossalgrupo.studioflow.ui.theme.AmberSoft
+import com.colossalgrupo.studioflow.ui.theme.BrandGradient
+import com.colossalgrupo.studioflow.ui.theme.Danger
+import com.colossalgrupo.studioflow.ui.theme.DangerSoft
+import com.colossalgrupo.studioflow.ui.theme.Green
+import com.colossalgrupo.studioflow.ui.theme.GreenOnDark
+import com.colossalgrupo.studioflow.ui.theme.GreenSoft
+import com.colossalgrupo.studioflow.ui.theme.Muted
+import org.koin.androidx.compose.koinViewModel
+
+@Composable
+fun HomeScreen(
+    onPlace: (String) -> Unit,
+    onAppointment: (String) -> Unit,
+    onChangeLocation: () -> Unit,
+    onLoggedOut: () -> Unit,
+    viewModel: HomeViewModel = koinViewModel()
+) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { viewModel.load() }
+
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .statusBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            viewModel.error?.let { ErrorBlock(it, viewModel::load) }
+            when (tab) {
+                0 -> Explore(viewModel, onPlace, onAppointment, onChangeLocation)
+                1 -> Agenda(viewModel, onAppointment)
+                else -> Profile(viewModel, onLoggedOut, onChangeLocation)
+            }
+        }
+        NavigationBar(containerColor = Color.White) {
+            listOf("Início" to Icons.Outlined.Home, "Agenda" to Icons.Outlined.CalendarMonth, "Perfil" to Icons.Outlined.Person)
+                .forEachIndexed { index, (label, icon) ->
+                    NavigationBarItem(
+                        selected = tab == index,
+                        onClick = { tab = index },
+                        icon = { Icon(icon, contentDescription = null) },
+                        label = { Text(label) }
+                    )
+                }
+        }
+    }
+}
+
+private val categories: List<Triple<String?, String, ImageVector>> = listOf(
+    Triple(null, "Todos", Icons.Outlined.AutoAwesome),
+    Triple("BARBEARIA", "Barbearia", Icons.Outlined.ContentCut),
+    Triple("MANICURE", "Manicure", Icons.Outlined.PanTool),
+    Triple("ESTUDIO_PILATES", "Pilates", Icons.Outlined.AccessibilityNew),
+    Triple("TRANCISTA", "Tranças", Icons.Outlined.Face),
+    Triple("PERSONAL_TRAINER", "Personal", Icons.Outlined.AccessibilityNew),
+    Triple("MASSOTERAPIA", "Massagem", Icons.Outlined.PanTool),
+    Triple("PODOLOGIA", "Podologia", Icons.Outlined.PanTool),
+    Triple("OUTRO", "Outros", Icons.Outlined.AutoAwesome)
+)
+
+@Composable
+private fun Explore(
+    viewModel: HomeViewModel,
+    onPlace: (String) -> Unit,
+    onAppointment: (String) -> Unit,
+    onChangeLocation: () -> Unit
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf<String?>(null) }
+
+    Column(Modifier.fillMaxWidth().clickable(onClick = onChangeLocation)) {
+        Text("Olá, ${viewModel.userName.substringBefore(' ')}", style = MaterialTheme.typography.bodyMedium, color = Muted)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(Icons.Outlined.Place, contentDescription = null, tint = Green, modifier = Modifier.size(18.dp))
+            Text(viewModel.placeLabel ?: "Escolher localização", style = MaterialTheme.typography.titleMedium)
+        }
+    }
+    AppField(query, { query = it }, "Buscar", icon = Icons.Outlined.Search, placeholder = "Nome do local ou bairro")
+
+    viewModel.upcoming().firstOrNull()?.let { next ->
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(BrandGradient)
+                .clickable { onAppointment(next.id) }
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Initials(next.profissionalNome, 54.dp)
+            Column {
+                Text("Seu próximo horário", style = MaterialTheme.typography.bodySmall, color = GreenOnDark)
+                Text(dayAndTime(next.dataHora), style = MaterialTheme.typography.titleMedium, color = Color.White)
+                Text("${next.servicoNome} · ${next.estabelecimentoNome}", style = MaterialTheme.typography.bodySmall, color = GreenOnDark)
+            }
+        }
+    }
+
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        categories.forEach { (value, label, icon) ->
+            val selected = category == value
+            Column(
+                modifier = Modifier.clickable { category = value },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(62.dp)
+                        .clip(RoundedCornerShape(21.dp))
+                        .background(if (selected) Green else Color.White),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, contentDescription = null, tint = if (selected) Color.White else Green)
+                }
+                Text(label, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+
+    Text("Perto de você", style = MaterialTheme.typography.titleMedium)
+    val places = viewModel.places
+    if (places == null) {
+        if (viewModel.isLoading) Loading()
+        return
+    }
+    val shown = places
+        .filter { category == null || it.categoria == category }
+        .filter { query.isBlank() || "${it.nome} ${it.endereco.bairro}".contains(query.trim(), ignoreCase = true) }
+        .sortedBy { viewModel.distances[it.id] ?: Float.MAX_VALUE }
+    if (shown.isEmpty()) Text("Nada por aqui ainda.", color = Muted)
+    shown.forEach { PlaceCard(it, viewModel.distances[it.id]) { onPlace(it.id) } }
+}
+
+@Composable
+private fun PlaceCard(place: PlaceDto, meters: Float?, onClick: () -> Unit) {
+    AppCard(onClick = onClick, padding = 12.dp) {
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(
+                painterResource(categoryCover(place.categoria)),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(88.dp).clip(RoundedCornerShape(16.dp))
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(place.nome, style = MaterialTheme.typography.titleSmall)
+                Text("${categoryLabel(place.categoria)} · ${place.endereco.bairro}", style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text(
+                    listOfNotNull(meters?.let(::distance), "desde ${money(place.precoAPartir)}").joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Green
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Agenda(viewModel: HomeViewModel, onAppointment: (String) -> Unit) {
+    var past by rememberSaveable { mutableStateOf(false) }
+    Text("Sua agenda", style = MaterialTheme.typography.headlineSmall)
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(4.dp)
+    ) {
+        listOf("Próximos" to false, "Anteriores" to true).forEach { (label, value) ->
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(if (past == value) Color.White else Color.Transparent)
+                    .clickable { past = value }
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(label, style = MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
+    if (viewModel.appointments == null) {
+        if (viewModel.isLoading) Loading()
+        return
+    }
+    val items = if (past) viewModel.past() else viewModel.upcoming()
+    if (items.isEmpty()) Text("Nenhum horário por aqui.", color = Muted)
+    items.forEach { AppointmentCard(it) { onAppointment(it.id) } }
+}
+
+@Composable
+private fun AppointmentCard(item: AppointmentDto, onClick: () -> Unit) {
+    AppCard(onClick = onClick) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconTile(Icons.Outlined.CalendarMonth)
+            Column(Modifier.weight(1f)) {
+                Text(item.servicoNome, style = MaterialTheme.typography.titleSmall)
+                Text(item.estabelecimentoNome, style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+            StatusBadge(item)
+        }
+        Text(dayAndTime(item.dataHora), style = MaterialTheme.typography.labelMedium, color = Green)
+    }
+}
+
+@Composable
+fun StatusBadge(item: AppointmentDto) {
+    when {
+        item.status == "CANCELADO" -> Badge("Cancelado", Danger, DangerSoft)
+        item.status == "CONCLUIDO" -> Badge("Concluído", Muted, GreenSoft)
+        item.status == "PENDENTE_PAGAMENTO" -> Badge("Pagar", Amber, AmberSoft)
+        item.pagamento?.status == "APROVADO" -> Badge("Pago")
+        else -> Badge("Confirmado")
+    }
+}
+
+@Composable
+private fun Profile(viewModel: HomeViewModel, onLoggedOut: () -> Unit, onChangeLocation: () -> Unit) {
+    val context = LocalContext.current
+    fun open(url: String) = context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Initials(viewModel.userName, 96.dp)
+        Text(viewModel.userName, style = MaterialTheme.typography.titleLarge)
+        Text(viewModel.userEmail, style = MaterialTheme.typography.bodyMedium, color = Muted)
+    }
+    AppCard {
+        NavRow(Icons.Outlined.Place, "Minha localização", onChangeLocation)
+        NavRow(Icons.Outlined.HelpOutline, "Ajuda") { open("mailto:contato@studioschedulle.com.br") }
+        NavRow(Icons.Outlined.Description, "Termos de uso") { open("https://www.studioschedulle.com.br/termos") }
+        NavRow(Icons.Outlined.PrivacyTip, "Privacidade") { open("https://www.studioschedulle.com.br/privacidade") }
+        NavRow(Icons.AutoMirrored.Outlined.Logout, "Sair") { viewModel.logout(onLoggedOut) }
+    }
+}

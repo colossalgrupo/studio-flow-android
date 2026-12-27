@@ -1,9 +1,7 @@
 package com.colossalgrupo.studioflow.ui.theme
 
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -12,67 +10,39 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-private val StudioScheduleLightColorScheme = lightColorScheme(
-    primary = EmeraldLight,
+private val Colors = lightColorScheme(
+    primary = Green,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFBDEFCB),
-    onPrimaryContainer = Color(0xFF00210A),
-    secondary = GoldLight,
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFF3DDB6),
-    onSecondaryContainer = Color(0xFF2A1800),
-    tertiary = RoseLight,
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFF7D3C7),
-    onTertiaryContainer = Color(0xFF3A0C00),
-    background = BackgroundLight,
-    onBackground = OnColorLight,
-    surface = SurfaceLight,
-    onSurface = OnColorLight,
-    surfaceVariant = Color(0xFFE3E5E1),
-    onSurfaceVariant = Color(0xFF44483F)
+    primaryContainer = GreenSoft,
+    onPrimaryContainer = GreenDeep,
+    secondary = Green,
+    secondaryContainer = GreenSoft,
+    onSecondaryContainer = GreenDeep,
+    background = Background,
+    onBackground = Ink,
+    surface = Color.White,
+    onSurface = Ink,
+    surfaceVariant = Color(0xFFE8EEEA),
+    onSurfaceVariant = Muted,
+    surfaceContainerLow = Color.White,
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color.White,
+    outline = Color(0xFFB5C3BA),
+    outlineVariant = Line,
+    error = Danger,
+    errorContainer = DangerSoft
 )
 
-private val StudioScheduleDarkColorScheme = darkColorScheme(
-    primary = EmeraldDark,
-    onPrimary = Color(0xFF003915),
-    primaryContainer = Color(0xFF005321),
-    onPrimaryContainer = Color(0xFFBDEFCB),
-    secondary = GoldDark,
-    onSecondary = Color(0xFF422D00),
-    secondaryContainer = Color(0xFF5C4200),
-    onSecondaryContainer = Color(0xFFF3DDB6),
-    tertiary = RoseDark,
-    onTertiary = Color(0xFF4C1B0C),
-    tertiaryContainer = Color(0xFF69291A),
-    onTertiaryContainer = Color(0xFFF7D3C7),
-    background = BackgroundDark,
-    onBackground = OnColorDark,
-    surface = SurfaceDark,
-    onSurface = OnColorDark,
-    surfaceVariant = Color(0xFF3F4944),
-    onSurfaceVariant = Color(0xFFC0C9C2)
-)
-
+/** O design do app é claro; não há variante escura. */
 @Composable
-fun StudioScheduleTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit
-) {
-    val colorScheme = if (darkTheme) StudioScheduleDarkColorScheme else StudioScheduleLightColorScheme
-
+fun StudioScheduleTheme(content: @Composable () -> Unit) {
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = colorScheme.background.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            window.statusBarColor = Background.toArgb()
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = true
         }
     }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = StudioScheduleTypography,
-        content = content
-    )
+    MaterialTheme(colorScheme = Colors, typography = StudioScheduleTypography, content = content)
 }
