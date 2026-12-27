@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -16,9 +17,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.colossalgrupo.studioflow.R
@@ -120,6 +125,22 @@ fun PrimaryButton(text: String, enabled: Boolean, loading: Boolean = false, onCl
 }
 
 @Composable
+fun TermsCheckbox(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Checkbox)
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text(
+            "Tenho 18 anos ou mais e aceito os Termos de Uso e a Política de Privacidade",
+            Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp)
+        )
+    }
+}
+
+@Composable
 fun SocialButtons(enabled: Boolean, loading: Boolean, onGoogle: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Row(
@@ -136,7 +157,9 @@ fun SocialButtons(enabled: Boolean, loading: Boolean, onGoogle: () -> Unit) {
         if (loading) {
             CircularProgressIndicator(Modifier.size(22.dp))
         } else {
-            Text("Continuar com Google", style = MaterialTheme.typography.labelLarge)
+            Image(painterResource(R.drawable.ic_google), contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+            Text("Continuar com o Google", style = MaterialTheme.typography.labelLarge)
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {

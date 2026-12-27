@@ -23,6 +23,7 @@ abstract class FormViewModel : ViewModel() {
     protected fun submit(
         action: suspend () -> AuthResult,
         onEmailNotVerified: () -> Unit = {},
+        onTermsRequired: () -> Unit = {},
         onSuccess: () -> Unit
     ) {
         if (isLoading) return
@@ -34,6 +35,7 @@ abstract class FormViewModel : ViewModel() {
             when (result) {
                 AuthResult.Success -> onSuccess()
                 AuthResult.EmailNotVerified -> onEmailNotVerified()
+                AuthResult.TermsRequired -> onTermsRequired()
                 is AuthResult.Failure -> errorMessage = result.message
             }
         }

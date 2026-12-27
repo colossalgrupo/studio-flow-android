@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 data class LoginRequestDto(val email: String, val senha: String)
 
 @Serializable
-data class RegisterDto(val nome: String, val email: String, val senha: String)
+data class RegisterDto(val nome: String, val email: String, val senha: String, val aceitouTermos: Boolean)
 
 @Serializable
 data class EmailDto(val email: String)
@@ -21,7 +21,7 @@ data class NewPasswordDto(val email: String, val codigo: String, val novaSenha: 
 data class RefreshDto(val refreshToken: String)
 
 @Serializable
-data class GoogleLoginDto(val idToken: String)
+data class GoogleLoginDto(val idToken: String, val aceitouTermos: Boolean)
 
 @Serializable
 data class MessageDto(val message: String)
