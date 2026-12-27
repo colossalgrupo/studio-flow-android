@@ -404,6 +404,14 @@ fun ReviewScreen(
             LineItem("Duração", "${service.duracaoMin} min")
             LineItem("Total", money(service.preco))
         }
+        place.politicaCancelamento?.let { policy ->
+            AppCard {
+                Text("Se você cancelar", style = MaterialTheme.typography.titleSmall)
+                LineItem("Com 48h ou mais", "${policy.reembolso48h}% de volta")
+                LineItem("Entre 24h e 48h", "${policy.reembolso24h}% de volta")
+                LineItem("Com menos de 24h", "${policy.reembolsoMenos24h}% de volta")
+            }
+        }
         if (!online) {
             Text(
                 "O agendamento pelo app abre assim que o pagamento online for ativado.",

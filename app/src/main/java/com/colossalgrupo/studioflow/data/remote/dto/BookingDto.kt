@@ -43,8 +43,17 @@ data class PlaceDetailDto(
     val local: PlaceDto,
     val servicos: List<ServiceDto>,
     val profissionais: List<ProfessionalDto>,
-    val pagamentoOnline: Boolean = false
+    val pagamentoOnline: Boolean = false,
+    val politicaCancelamento: CancellationPolicyDto? = null
 )
+
+/** Percentual devolvido conforme a antecedência do cancelamento. */
+@Serializable
+data class CancellationPolicyDto(val reembolso48h: Int, val reembolso24h: Int, val reembolsoMenos24h: Int)
+
+/** O que volta para o cliente se cancelar agora um horário já pago. */
+@Serializable
+data class RefundDto(val percentual: Int, val valor: Double)
 
 /** `dataHora` no formato ISO local, ex.: 2026-12-29T10:00:00. */
 @Serializable
@@ -65,7 +74,8 @@ data class PaymentDto(
     val metodo: String,
     val qrCodePayload: String? = null,
     val qrCodeImagemBase64: String? = null,
-    val urlPagamento: String? = null
+    val urlPagamento: String? = null,
+    val valorReembolsado: Double? = null
 )
 
 @Serializable
@@ -84,5 +94,6 @@ data class AppointmentDto(
     val dataHora: String,
     val status: String,
     val pagamento: PaymentDto? = null,
-    val pagamentoOnline: Boolean = false
+    val pagamentoOnline: Boolean = false,
+    val reembolsoSeCancelar: RefundDto? = null
 )
