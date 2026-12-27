@@ -82,6 +82,7 @@ fun DetailScreen(
             LineItem("Serviço", "${item.servicoNome} · ${item.duracaoMin} min")
             LineItem("Quando", dayAndTime(item.dataHora))
             LineItem("Valor", money(item.valor))
+            item.pagamento?.valorReembolsado?.let { LineItem("Reembolsado", money(it)) }
         }
         RouteButtons(item.endereco)
     }
@@ -90,7 +91,16 @@ fun DetailScreen(
         AlertDialog(
             onDismissRequest = { confirming = false },
             title = { Text("Cancelar este horário?") },
-            text = { Text("${item.servicoNome}, ${dayAndTime(item.dataHora)}.") },
+            text = {
+                val refund = item.reembolsoSeCancelar?.let {
+                    if (it.percentual > 0) {
+                        "\n\nVocê recebe de volta ${money(it.valor)} (${it.percentual}% do valor pago)."
+                    } else {
+                        "\n\nCom esta antecedência, o valor pago não é devolvido."
+                    }
+                }.orEmpty()
+                Text("${item.servicoNome}, ${dayAndTime(item.dataHora)}.$refund")
+            },
             confirmButton = {
                 TextButton(onClick = {
                     confirming = false
