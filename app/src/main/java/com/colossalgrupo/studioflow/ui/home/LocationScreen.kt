@@ -70,5 +70,12 @@ fun LocationScreen(onDone: () -> Unit, onBack: (() -> Unit)?, viewModel: Locatio
         )
         AppField(typed, { typed = it }, "Ou digite o bairro ou CEP", placeholder = "Ex.: Pinheiros, São Paulo")
         ErrorText(viewModel.error)
+        Text(
+            "Posição dos estabelecimentos: © colaboradores do OpenStreetMap.",
+            Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.bodySmall,
+            color = Muted,
+            textAlign = TextAlign.Center
+        )
     }
 }

@@ -5,11 +5,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import com.colossalgrupo.studioflow.data.location.LocationService
+import com.colossalgrupo.studioflow.data.location.UserPlace
 import com.colossalgrupo.studioflow.data.remote.BookingApi
 import com.colossalgrupo.studioflow.data.remote.dto.AppointmentDto
 import com.colossalgrupo.studioflow.data.remote.dto.PlaceDto
 import com.colossalgrupo.studioflow.domain.repository.AuthRepository
 import com.colossalgrupo.studioflow.ui.booking.RemoteViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 
@@ -22,7 +25,12 @@ class HomeViewModel(
     val userName: String get() = authRepository.currentSession()?.nome.orEmpty()
     val userEmail: String get() = authRepository.currentSession()?.email.orEmpty()
 
-    var placeLabel by mutableStateOf(location.saved()?.label)
+    var origin by mutableStateOf(location.saved())
+        private set
+    /** Verdadeiro quando o cliente escolheu um endereço na busca. */
+    var isAddressChosen by mutableStateOf(location.isChosen)
+        private set
+    var suggestions by mutableStateOf<List<UserPlace>>(emptyList())
         private set
     var places by mutableStateOf<List<PlaceDto>?>(null)
         private set
@@ -31,18 +39,55 @@ class HomeViewModel(
     var appointments by mutableStateOf<List<AppointmentDto>?>(null)
         private set
 
-    fun load() = request({ api.places() to api.appointments() }) { (found, mine) ->
-        places = found
-        appointments = mine
-        placeLabel = location.saved()?.label
-        measure(found)
+    private var searchJob: Job? = null
+    private var measureJob: Job? = null
+
+    fun load() {
+        measure()
+        request({ api.places() to api.appointments() }) { (found, mine) ->
+            places = found
+            appointments = mine
+            measure()
+        }
     }
 
-    private fun measure(found: List<PlaceDto>) {
-        val from = location.saved() ?: return
+    /** Procura endereços depois que o cliente para de digitar. */
+    fun search(text: String) {
+        searchJob?.cancel()
+        suggestions = emptyList()
+        if (text.trim().length < 3) return
+        searchJob = viewModelScope.launch {
+            delay(500)
+            suggestions = location.search(text.trim())
+        }
+    }
+
+    fun choose(address: UserPlace) {
+        location.choose(address)
+        search("")
+        measure()
+    }
+
+    fun useMyLocation() {
         viewModelScope.launch {
+            // Sem permissão ou sem sinal, fica o que já estava na tela.
+            if (location.useDevicePosition() != null) measure()
+        }
+    }
+
+    private fun measure() {
+        measureJob?.cancel()
+        measureJob = viewModelScope.launch {
+            val from = location.current()
+            isAddressChosen = location.isChosen
+            if (from != origin) distances = emptyMap()
+            origin = from
+            if (from == null) return@launch
             val result = mutableMapOf<String, Float>()
-            for (place in found) {
+            val (located, pending) = places.orEmpty().partition { it.latitude != null && it.longitude != null }
+            located.forEach { result[it.id] = location.distanceMeters(from, it.latitude!!, it.longitude!!) }
+            distances = result.toMap()
+            for (place in pending) {
                 location.distanceMeters(from, place.endereco.full)?.let { result[place.id] = it }
                 distances = result.toMap()
             }

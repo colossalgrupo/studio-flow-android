@@ -7,19 +7,28 @@ import android.content.pm.PackageManager
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
+import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.resume
 
 data class UserPlace(val label: String, val latitude: Double, val longitude: Double)
 
 /**
- * Posição do cliente e distância até os endereços, tudo com os recursos do próprio
- * aparelho. O cadastro dos estabelecimentos não guarda coordenadas.
+ * Posição do cliente, busca de endereços e distâncias, com os recursos do próprio
+ * aparelho. A posição do cliente não é enviada ao servidor do Studio Schedulle.
  */
 class LocationService(private val context: Context) {
+
+    private companion object {
+        const val FRESH_TIMEOUT_MS = 8_000L
+    }
 
     private val preferences = context.getSharedPreferences("local", Context.MODE_PRIVATE)
     private val cache = ConcurrentHashMap<String, Pair<Double, Double>>()
@@ -41,15 +50,43 @@ class LocationService(private val context: Context) {
         .putString("lng", place.longitude.toString())
         .apply()
 
-    /** Última posição conhecida pelo aparelho; exige a permissão de localização aproximada. */
+    /** Endereço escolhido pelo cliente; vale só enquanto o app estiver aberto. */
+    private var chosen: UserPlace? = null
+    val isChosen: Boolean get() = chosen != null
+
+    /** O endereço escolhido; sem ele, onde o aparelho está agora; sem permissão, o último salvo. */
+    suspend fun current(): UserPlace? = chosen ?: devicePosition() ?: saved()
+
+    suspend fun useDevicePosition(): UserPlace? {
+        chosen = null
+        return devicePosition()
+    }
+
+    fun choose(place: UserPlace) {
+        chosen = place
+        save(place)
+    }
+
+    suspend fun useTypedAddress(text: String): UserPlace? =
+        search(text).firstOrNull()?.copy(label = text.trim())?.also(::choose)
+
+    /** Endereços que combinam com o texto (rua, bairro, cidade ou CEP). */
+    suspend fun search(text: String): List<UserPlace> = withContext(Dispatchers.IO) {
+        @Suppress("DEPRECATION")
+        val found = runCatching { Geocoder(context, Locale("pt", "BR")).getFromLocationName(text, 5) }.getOrNull()
+        found.orEmpty()
+            .filter { it.hasLatitude() && it.hasLongitude() }
+            .map { UserPlace(it.getAddressLine(0) ?: text.trim(), it.latitude, it.longitude) }
+            .distinctBy { it.label }
+    }
+
+    /** Exige a permissão de localização aproximada; sem ela, devolve null. */
     @SuppressLint("MissingPermission")
-    suspend fun useDevicePosition(): UserPlace? = withContext(Dispatchers.IO) {
+    private suspend fun devicePosition(): UserPlace? = withContext(Dispatchers.IO) {
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION)
         if (granted != PackageManager.PERMISSION_GRANTED) return@withContext null
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        val position = manager.getProviders(true)
-            .mapNotNull { manager.getLastKnownLocation(it) }
-            .maxByOrNull { it.time } ?: return@withContext null
+        val position = freshPosition(manager) ?: lastPosition(manager) ?: return@withContext null
         @Suppress("DEPRECATION")
         val address = runCatching {
             Geocoder(context, Locale("pt", "BR")).getFromLocation(position.latitude, position.longitude, 1)
@@ -59,18 +96,39 @@ class LocationService(private val context: Context) {
         UserPlace(label, position.latitude, position.longitude).also(::save)
     }
 
-    suspend fun useTypedAddress(text: String): UserPlace? {
-        val position = locate(text) ?: return null
-        return UserPlace(text.trim(), position.first, position.second).also(::save)
+    /** Pede a posição atual: a última conhecida pode ser de outra cidade. */
+    @SuppressLint("MissingPermission")
+    private suspend fun freshPosition(manager: LocationManager): Location? = withTimeoutOrNull(FRESH_TIMEOUT_MS) {
+        val provider = manager.getProviders(true).let { enabled ->
+            listOf("fused", LocationManager.NETWORK_PROVIDER).firstOrNull { it in enabled }
+        } ?: return@withTimeoutOrNull null
+        suspendCancellableCoroutine { continuation ->
+            val cancel = CancellationSignal()
+            continuation.invokeOnCancellation { cancel.cancel() }
+            runCatching {
+                LocationManagerCompat.getCurrentLocation(manager, provider, cancel, context.mainExecutor) {
+                    continuation.resume(it)
+                }
+            }.onFailure { continuation.resume(null) }
+        }
     }
 
-    suspend fun distanceMeters(from: UserPlace, address: String): Float? {
-        val to = locate(address) ?: return null
+    @SuppressLint("MissingPermission")
+    private fun lastPosition(manager: LocationManager): Location? = manager.getProviders(true)
+        .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
+        .maxByOrNull { it.time }
+
+    fun distanceMeters(from: UserPlace, latitude: Double, longitude: Double): Float {
         val result = FloatArray(1)
-        Location.distanceBetween(from.latitude, from.longitude, to.first, to.second, result)
+        Location.distanceBetween(from.latitude, from.longitude, latitude, longitude, result)
         return result[0]
     }
 
+    /** Para os locais que o servidor ainda não conseguiu localizar. */
+    suspend fun distanceMeters(from: UserPlace, address: String): Float? {
+        val to = locate(address) ?: return null
+        return distanceMeters(from, to.first, to.second)
+    }
     private suspend fun locate(text: String): Pair<Double, Double>? = withContext(Dispatchers.IO) {
         cache[text] ?: run {
             @Suppress("DEPRECATION")

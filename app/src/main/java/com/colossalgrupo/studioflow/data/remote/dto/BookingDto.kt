@@ -21,7 +21,9 @@ data class PlaceDto(
     val nome: String,
     val categoria: String,
     val endereco: AddressDto,
-    val precoAPartir: Double = 0.0
+    val precoAPartir: Double = 0.0,
+    val latitude: Double? = null,
+    val longitude: Double? = null
 )
 
 @Serializable

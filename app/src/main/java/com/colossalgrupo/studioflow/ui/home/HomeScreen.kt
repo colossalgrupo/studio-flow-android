@@ -51,8 +51,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.colossalgrupo.studioflow.data.remote.dto.AppointmentDto
 import com.colossalgrupo.studioflow.data.remote.dto.PlaceDto
@@ -147,10 +149,27 @@ private fun Explore(
         Text("Olá, ${viewModel.userName.substringBefore(' ')}", style = MaterialTheme.typography.bodyMedium, color = Muted)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(Icons.Outlined.Place, contentDescription = null, tint = Green, modifier = Modifier.size(18.dp))
-            Text(viewModel.placeLabel ?: "Escolher localização", style = MaterialTheme.typography.titleMedium)
+            Text(viewModel.origin?.label ?: "Escolher localização", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
-    AppField(query, { query = it }, "Buscar", icon = Icons.Outlined.Search, placeholder = "Nome do local ou bairro")
+    val focus = LocalFocusManager.current
+    fun type(text: String) {
+        query = text
+        viewModel.search(text)
+    }
+    AppField(query, ::type, "Buscar", icon = Icons.Outlined.Search, placeholder = "Nome, endereço ou bairro")
+    if (viewModel.suggestions.isNotEmpty()) {
+        AppCard {
+            Text("Ver o que há perto de", style = MaterialTheme.typography.labelMedium, color = Muted)
+            viewModel.suggestions.forEach { address ->
+                NavRow(Icons.Outlined.Place, address.label) {
+                    viewModel.choose(address)
+                    query = ""
+                    focus.clearFocus()
+                }
+            }
+        }
+    }
 
     viewModel.upcoming().firstOrNull()?.let { next ->
         Row(
@@ -194,18 +213,42 @@ private fun Explore(
         }
     }
 
-    Text("Perto de você", style = MaterialTheme.typography.titleMedium)
+    val origin = viewModel.origin
+    val chosen = viewModel.isAddressChosen && origin != null
+    Text(
+        if (chosen) "Perto do endereço escolhido" else "Perto de você",
+        style = MaterialTheme.typography.titleMedium
+    )
+    if (chosen) {
+        Text(
+            "Voltar para a minha localização",
+            Modifier.clickable(onClick = viewModel::useMyLocation).padding(vertical = 4.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = Green
+        )
+    }
     val places = viewModel.places
     if (places == null) {
         if (viewModel.isLoading) Loading()
         return
     }
-    val shown = places
+    val matching = places
         .filter { category == null || it.categoria == category }
         .filter { query.isBlank() || "${it.nome} ${it.endereco.bairro}".contains(query.trim(), ignoreCase = true) }
-        .sortedBy { viewModel.distances[it.id] ?: Float.MAX_VALUE }
-    if (shown.isEmpty()) Text("Nada por aqui ainda.", color = Muted)
-    shown.forEach { PlaceCard(it, viewModel.distances[it.id]) { onPlace(it.id) } }
+    // Enquanto as distâncias não chegam, mostra tudo junto em vez de dizer que não há nada perto.
+    val measured = origin != null && viewModel.distances.isNotEmpty()
+    val (near, far) = splitByDistance(matching, measured) { viewModel.distances[it.id] }
+    if (near.isEmpty()) {
+        Text(
+            if (far.isEmpty()) "Nada por aqui ainda." else "Ainda não há estabelecimentos em até 50 km.",
+            color = Muted
+        )
+    }
+    near.forEach { PlaceCard(it, viewModel.distances[it.id]) { onPlace(it.id) } }
+    if (far.isNotEmpty()) {
+        Text("Mais distantes", style = MaterialTheme.typography.titleMedium)
+        far.forEach { PlaceCard(it, viewModel.distances[it.id]) { onPlace(it.id) } }
+    }
 }
 
 @Composable
