@@ -197,8 +197,7 @@ fun StudioScheduleNavHost(
                 onBooked = {
                     // O agendamento já existe: voltar não deve repetir o fluxo.
                     navController.popBackStack(Screen.Home.route, inclusive = false)
-                    val next = if (it.status == "PENDENTE_PAGAMENTO") Screen.Payment.route(it.id) else Screen.Success.route(it.id)
-                    navController.navigate(next)
+                    navController.navigate(Screen.Payment.route(it.id))
                 }
             )
         }

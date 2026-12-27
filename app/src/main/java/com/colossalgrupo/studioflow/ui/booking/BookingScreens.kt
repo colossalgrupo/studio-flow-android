@@ -383,7 +383,7 @@ fun ReviewScreen(
         onBack = onBack,
         footer = {
             ErrorText(viewModel.error)
-            AppButton(if (online) "Ir para o pagamento" else "Confirmar agendamento", loading = viewModel.isLoading) {
+            AppButton("Ir para o pagamento", enabled = online, loading = viewModel.isLoading) {
                 viewModel.book(onBooked)
             }
         }
@@ -406,7 +406,7 @@ fun ReviewScreen(
         }
         if (!online) {
             Text(
-                "O pagamento é feito no local, depois do atendimento.",
+                "O agendamento pelo app abre assim que o pagamento online for ativado.",
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(GreenSoft).padding(16.dp),
                 style = MaterialTheme.typography.bodyMedium
             )

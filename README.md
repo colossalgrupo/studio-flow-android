@@ -51,8 +51,8 @@ Tema claro, verdes da logo (`#0A7A33` e `#064E22`), fonte Plus Jakarta Sans
 1. Boas-vindas, login (e-mail ou Google), cadastro com código e recuperação de senha.
 2. Localização, busca de estabelecimentos por categoria e distância.
 3. Serviço, profissional, dia e horário, revisão.
-4. Pagamento (Pix ou cartão na página da Asaas), quando ligado no servidor;
-   desligado, o pagamento é feito no local.
+4. Pagamento (Pix ou cartão na página da Asaas). Só se agenda pagando: enquanto
+   o pagamento online estiver desligado no servidor, o app não agenda.
 5. Agenda (remarcar, cancelar, como chegar) e perfil.
 
 A sessão usa um access token de 15 minutos, renovado sozinho, e um refresh
