@@ -25,6 +25,7 @@ import kotlin.coroutines.cancellation.CancellationException
 
 private const val NETWORK_ERROR = "Não foi possível conectar. Verifique sua internet e tente novamente."
 private const val GENERIC_ERROR = "Algo deu errado. Tente novamente."
+private const val TERMS_REQUIRED = 428
 
 class RemoteAuthRepository(
     private val authApi: AuthApi,
@@ -39,7 +40,7 @@ class RemoteAuthRepository(
     }
 
     override suspend fun register(nome: String, email: String, senha: String) = call {
-        authApi.register(RegisterDto(nome.trim(), email.trim(), senha))
+        authApi.register(RegisterDto(nome.trim(), email.trim(), senha, aceitouTermos = true))
         AuthResult.Success
     }
 
@@ -68,8 +69,8 @@ class RemoteAuthRepository(
         AuthResult.Success
     }
 
-    override suspend fun loginWithGoogle(idToken: String) = call {
-        open(authApi.google(GoogleLoginDto(idToken)))
+    override suspend fun loginWithGoogle(idToken: String, aceitouTermos: Boolean) = call {
+        open(authApi.google(GoogleLoginDto(idToken, aceitouTermos)))
     }
 
     override fun currentSession(): AuthSession? = sessionStorage.get()
@@ -112,7 +113,11 @@ class RemoteAuthRepository(
         try {
             block()
         } catch (e: HttpException) {
-            if (unverifiedOn403 && e.code() == 403) AuthResult.EmailNotVerified else AuthResult.Failure(e.readMessage())
+            when {
+                unverifiedOn403 && e.code() == 403 -> AuthResult.EmailNotVerified
+                e.code() == TERMS_REQUIRED -> AuthResult.TermsRequired
+                else -> AuthResult.Failure(e.readMessage())
+            }
         } catch (e: IOException) {
             AuthResult.Failure(NETWORK_ERROR)
         } catch (e: CancellationException) {

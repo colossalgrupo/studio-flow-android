@@ -56,6 +56,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.colossalgrupo.studioflow.ui.PRIVACY_URL
+import com.colossalgrupo.studioflow.ui.TERMS_URL
 import com.colossalgrupo.studioflow.data.remote.dto.AppointmentDto
 import com.colossalgrupo.studioflow.data.remote.dto.PlaceDto
 import com.colossalgrupo.studioflow.ui.components.AppCard
@@ -343,8 +345,8 @@ private fun Profile(viewModel: HomeViewModel, onLoggedOut: () -> Unit, onChangeL
     AppCard {
         NavRow(Icons.Outlined.Place, "Minha localização", onChangeLocation)
         NavRow(Icons.Outlined.HelpOutline, "Ajuda") { open("mailto:contato@studioschedulle.com.br") }
-        NavRow(Icons.Outlined.Description, "Termos de uso") { open("https://www.studioschedulle.com.br/termos") }
-        NavRow(Icons.Outlined.PrivacyTip, "Privacidade") { open("https://www.studioschedulle.com.br/privacidade") }
+        NavRow(Icons.Outlined.Description, "Termos de uso") { open(TERMS_URL) }
+        NavRow(Icons.Outlined.PrivacyTip, "Privacidade") { open(PRIVACY_URL) }
         NavRow(Icons.AutoMirrored.Outlined.Logout, "Sair") { viewModel.logout(onLoggedOut) }
     }
 }
