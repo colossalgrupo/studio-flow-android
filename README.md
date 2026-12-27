@@ -86,7 +86,7 @@ Propriedades do Gradle (em `~/.gradle/gradle.properties` ou com `-P`):
 
 | Propriedade | Uso |
 |---|---|
-| `apiBaseUrl` | URL do backend no build de debug, com `/` no final. Padrão: `http://10.0.2.2:8080/` (emulador). Em celular físico, use o IP do computador. |
+| `apiBaseUrl` | URL do backend no build de debug, com `/` no final. Padrão: `https://api.studioschedulle.com.br/`. Para um backend local, use `http://10.0.2.2:8080/` no emulador ou o IP do computador no celular. |
 | `googleClientId` | ID do cliente OAuth "Aplicativo da Web" (o mesmo de `GOOGLE_CLIENT_ID` no backend). Também é preciso um cliente OAuth "Android" com o pacote `com.colossalgrupo.studioflow` e o SHA-1 da assinatura. |
 
 Sem o ID, o botão do Google avisa que o login ainda não está disponível.

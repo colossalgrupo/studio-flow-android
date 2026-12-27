@@ -120,14 +120,20 @@ fun PrimaryButton(text: String, enabled: Boolean, loading: Boolean = false, onCl
 }
 
 @Composable
-fun SocialButtons(enabled: Boolean, onGoogle: () -> Unit) {
+fun SocialButtons(enabled: Boolean, loading: Boolean, onGoogle: () -> Unit) {
     OutlinedButton(
         onClick = onGoogle,
         enabled = enabled,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-    ) { Text("Continuar com Google") }
+    ) {
+        if (loading) {
+            CircularProgressIndicator(Modifier.size(20.dp))
+        } else {
+            Text("Continuar com Google")
+        }
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         HorizontalDivider(Modifier.weight(1f))
         Text("ou", Modifier.padding(horizontal = 12.dp))

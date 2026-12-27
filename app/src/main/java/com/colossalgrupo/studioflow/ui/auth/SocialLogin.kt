@@ -34,6 +34,7 @@ fun SocialLogin(onSignedIn: () -> Unit, viewModel: SocialLoginViewModel = koinVi
 
     SocialButtons(
         enabled = !viewModel.isLoading,
+        loading = viewModel.isLoading,
         onGoogle = {
             scope.launch {
                 requestGoogleIdToken(context, viewModel::loginWithGoogle, viewModel::showError)

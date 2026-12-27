@@ -25,9 +25,9 @@ android {
 
     buildTypes {
         debug {
-            // Emulador: 10.0.2.2 encaminha para o localhost da máquina host.
-            // Em dispositivo físico, sobrescreva rodando o backend acessível na rede local.
-            val debugApiUrl = providers.gradleProperty("apiBaseUrl").getOrElse("http://10.0.2.2:8080/")
+            // Padrão: servidor real, para o app de teste funcionar no celular. Para um backend
+            // local, passe -PapiBaseUrl (no emulador: http://10.0.2.2:8080/).
+            val debugApiUrl = providers.gradleProperty("apiBaseUrl").getOrElse("https://api.studioschedulle.com.br/")
             buildConfigField("String", "API_BASE_URL", "\"$debugApiUrl\"")
         }
         release {
