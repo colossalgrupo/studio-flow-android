@@ -326,7 +326,8 @@ fun StatusBadge(item: AppointmentDto) {
     when {
         item.status == "CANCELADO" -> Badge("Cancelado", Danger, DangerSoft)
         item.status == "CONCLUIDO" -> Badge("Concluído", Muted, GreenSoft)
-        item.status == "PENDENTE_PAGAMENTO" -> Badge("Pagar", Amber, AmberSoft)
+        item.status == "PENDENTE_PAGAMENTO" ->
+            Badge(if (item.reservadoAte != null) "Reservado" else "Pagar", Amber, AmberSoft)
         item.pagamento?.status == "APROVADO" -> Badge("Pago")
         else -> Badge("Confirmado")
     }

@@ -383,7 +383,7 @@ fun ReviewScreen(
         onBack = onBack,
         footer = {
             ErrorText(viewModel.error)
-            AppButton("Ir para o pagamento", enabled = online, loading = viewModel.isLoading) {
+            AppButton("Reservar e pagar", enabled = online, loading = viewModel.isLoading) {
                 viewModel.book(onBooked)
             }
         }
@@ -411,6 +411,13 @@ fun ReviewScreen(
                 LineItem("Entre 24h e 48h", "${policy.reembolso24h}% de volta")
                 LineItem("Com menos de 24h", "${policy.reembolsoMenos24h}% de volta")
             }
+        }
+        if (online) {
+            Text(
+                "Guardamos o horário por 10 minutos. Ele só fica marcado depois do pagamento.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Muted
+            )
         }
         if (!online) {
             Text(

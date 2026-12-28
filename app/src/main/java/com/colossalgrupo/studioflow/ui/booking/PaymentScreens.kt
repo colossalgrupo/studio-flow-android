@@ -58,7 +58,10 @@ import com.colossalgrupo.studioflow.ui.theme.Danger
 import com.colossalgrupo.studioflow.ui.theme.DangerSoft
 import com.colossalgrupo.studioflow.ui.theme.GreenOnDark
 import com.colossalgrupo.studioflow.ui.theme.Muted
+import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
+import java.time.Duration
+import java.time.Instant
 
 @Composable
 private fun Total(appointment: AppointmentDto) {
@@ -76,6 +79,37 @@ private fun Total(appointment: AppointmentDto) {
     }
 }
 
+/** Quanto falta para a reserva cair. */
+@Composable
+private fun Countdown(reservedUntil: String) {
+    val deadline = remember(reservedUntil) { Instant.parse(reservedUntil) }
+    var seconds by remember { mutableStateOf(0L) }
+    LaunchedEffect(deadline) {
+        do {
+            seconds = Duration.between(Instant.now(), deadline).seconds.coerceAtLeast(0)
+            delay(1_000)
+        } while (seconds > 0)
+    }
+    Text(
+        "Horário reservado para você por %d:%02d. Pague antes para garantir.".format(seconds / 60, seconds % 60),
+        style = MaterialTheme.typography.bodyMedium,
+        color = Muted
+    )
+}
+
+@Composable
+private fun ReservationExpired(onBack: () -> Unit) {
+    ResultScreen(
+        Icons.Outlined.Close,
+        "Reserva expirada",
+        "O pagamento não chegou a tempo e o horário foi liberado. Escolha um horário novamente.",
+        Danger,
+        DangerSoft
+    ) {
+        AppButton("Voltar", onClick = onBack)
+    }
+}
+
 @Composable
 fun PaymentScreen(id: String, onBack: () -> Unit, onStarted: () -> Unit, viewModel: AppointmentViewModel = koinViewModel()) {
     LaunchedEffect(id) { viewModel.load(id) }
@@ -83,6 +117,11 @@ fun PaymentScreen(id: String, onBack: () -> Unit, onStarted: () -> Unit, viewMod
     var method by rememberSaveable { mutableStateOf("PIX") }
     var cpf by rememberSaveable { mutableStateOf("") }
     val pending = appointment?.pagamento?.takeIf { it.status == "PENDENTE" }
+
+    if (appointment?.status == "CANCELADO") {
+        ReservationExpired(onBack)
+        return
+    }
 
     AppScreen(
         title = "Pagamento",
@@ -105,6 +144,7 @@ fun PaymentScreen(id: String, onBack: () -> Unit, onStarted: () -> Unit, viewMod
             return@AppScreen
         }
         Total(appointment)
+        appointment.reservadoAte?.let { Countdown(it) }
         if (pending != null) return@AppScreen
         Text("Como quer pagar?", style = MaterialTheme.typography.titleMedium)
         listOf(
@@ -147,6 +187,11 @@ fun PaymentWaitScreen(
         if (payment?.status == "APROVADO") onApproved()
     }
 
+    if (appointment?.status == "CANCELADO") {
+        ReservationExpired(onBack)
+        return
+    }
+
     if (payment?.status == "RECUSADO") {
         ResultScreen(Icons.Outlined.Close, "Pagamento não aprovado", "Nada foi cobrado.", Danger, DangerSoft) {
             AppButton("Tentar de novo", onClick = onRetry)
@@ -180,6 +225,7 @@ fun PaymentWaitScreen(
             return@AppScreen
         }
         Total(appointment)
+        appointment.reservadoAte?.let { Countdown(it) }
         val qr = remember(payment?.qrCodeImagemBase64) {
             payment?.qrCodeImagemBase64?.let {
                 runCatching {

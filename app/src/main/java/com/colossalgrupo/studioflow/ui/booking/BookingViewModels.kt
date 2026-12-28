@@ -109,6 +109,7 @@ class AppointmentViewModel(private val api: BookingApi) : RemoteViewModel() {
         while (true) {
             apiCall { api.appointment(id) }.onSuccess { appointment = it }
             val payment = appointment?.pagamento
+            if (appointment?.status == "CANCELADO") return
             if (payment != null && payment.status != "PENDENTE") return
             delay(5_000)
         }
