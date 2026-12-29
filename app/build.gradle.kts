@@ -7,14 +7,16 @@ plugins {
 
 android {
     namespace = "com.colossalgrupo.studioflow"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.colossalgrupo.studioflow"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        targetSdk = 36
+        // A pipeline de publicação passa -PversionCode (o Play exige um número novo a cada envio).
+        val buildNumber = providers.gradleProperty("versionCode").orNull?.toInt()
+        versionCode = buildNumber ?: 1
+        versionName = "0.1.${buildNumber ?: 0}"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -41,8 +43,25 @@ android {
         }
     }
 
+    // Chave de upload do Play: só existe na pipeline (segredos do ambiente play-internal).
+    // Sem ela, o release sai sem assinatura.
+    val uploadKeystore = System.getenv("UPLOAD_KEYSTORE_FILE")
+    signingConfigs {
+        if (uploadKeystore != null) {
+            create("upload") {
+                storeFile = file(uploadKeystore)
+                storePassword = System.getenv("UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("UPLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
+            // Pacote próprio, para o app do Android Studio conviver com o instalado pelo Play.
+            applicationIdSuffix = ".dev"
+
             // Para um backend local, passe -PapiBaseUrl (no emulador: http://10.0.2.2:8080/).
             // Só vale no debug, e substitui a URL do ambiente.
             providers.gradleProperty("apiBaseUrl").orNull?.let {
@@ -50,6 +69,7 @@ android {
             }
         }
         release {
+            signingConfig = signingConfigs.findByName("upload")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

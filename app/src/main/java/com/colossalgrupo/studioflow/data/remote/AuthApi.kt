@@ -11,6 +11,7 @@ import com.colossalgrupo.studioflow.data.remote.dto.RegisterDto
 import com.colossalgrupo.studioflow.data.remote.dto.SessionDto
 import retrofit2.Call
 import retrofit2.Response
+import retrofit2.http.DELETE
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -52,4 +53,7 @@ interface AuthApi {
 interface AccountApi {
     @GET("api/auth/me")
     suspend fun me(): Response<Unit>
+
+    @DELETE("api/app/conta")
+    suspend fun delete()
 }

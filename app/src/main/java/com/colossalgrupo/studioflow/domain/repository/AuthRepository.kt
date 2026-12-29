@@ -26,4 +26,6 @@ interface AuthRepository {
     /** Confere a sessão salva no servidor, renovando o token se preciso. */
     suspend fun checkSession(): SessionState
     suspend fun logout()
+    /** Exclui a conta no servidor e encerra a sessão no aparelho. */
+    suspend fun deleteAccount(): AuthResult
 }
