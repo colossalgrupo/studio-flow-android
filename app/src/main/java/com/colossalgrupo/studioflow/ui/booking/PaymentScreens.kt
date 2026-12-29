@@ -250,7 +250,6 @@ fun PaymentWaitScreen(
 fun SuccessScreen(id: String, onAgenda: () -> Unit, viewModel: AppointmentViewModel = koinViewModel()) {
     LaunchedEffect(id) { viewModel.load(id) }
     val appointment = viewModel.appointment
-    val context = LocalContext.current
     ResultScreen(
         icon = Icons.Outlined.Check,
         title = "Horário garantido!",
@@ -269,7 +268,7 @@ fun SuccessScreen(id: String, onAgenda: () -> Unit, viewModel: AppointmentViewMo
     ) {
         AppButton("Ver meus agendamentos", onClick = onAgenda)
         appointment?.let {
-            AppButton("Como chegar", kind = ButtonKind.SECONDARY) { openRoute(context, it.endereco, waze = false) }
+            RouteButton(it.endereco)
         }
     }
 }
