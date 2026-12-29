@@ -18,7 +18,7 @@ estabelecimento (perfil Empreendedor) usa o painel web, em outro repositório
 - Arquitetura **MVVM**, organizada em `ui/`, `domain/` e `data/`
 - **Gradle Kotlin DSL** (`build.gradle.kts`) com **version catalog**
   (`gradle/libs.versions.toml`) centralizando as versões de dependências
-- `minSdk 26`, `targetSdk`/`compileSdk 35`
+- `minSdk 26`, `targetSdk`/`compileSdk 36`
 
 ## Estrutura do projeto
 
@@ -68,6 +68,11 @@ mesmo aparelho:
 | `hml` | `com.colossalgrupo.studioflow.hml` | Studio Schedulle HML | `apiBaseUrlHml` |
 | `prod` | `com.colossalgrupo.studioflow` | Studio Schedulle | `apiBaseUrlProd` |
 
+No debug (Android Studio) o pacote ganha o final `.dev`
+(`com.colossalgrupo.studioflow.dev`, ou `.hml.dev`), então ele fica instalado ao
+lado do app que vem do Google Play. O `prodDebug` aparece como
+"Studio Schedulle Dev".
+
 > O servidor de homologação ainda não existe. Até ele entrar no ar, a versão
 > `hml` abre, mas não conecta. Use `prod`.
 
@@ -89,7 +94,7 @@ Sem o ID, o botão do Google avisa que o login ainda não está disponível.
 1. Abra a pasta do projeto no **Android Studio** (versão recente, com AGP
    compatível — veja `gradle/libs.versions.toml`).
 2. Deixe o Android Studio sincronizar o Gradle e baixar o SDK necessário
-   (`compileSdk 35`).
+   (`compileSdk 36`).
 3. Em **Build Variants**, escolha `prodDebug` ou `hmlDebug`.
 4. Rode o app em um emulador ou dispositivo físico (`minSdk 26`).
 
@@ -98,6 +103,28 @@ Ou via linha de comando, com o Android SDK configurado:
 ```bash
 ./gradlew assembleProdDebug   # ou assembleHmlDebug
 ```
+
+## Branches e publicação
+
+1. O trabalho acontece na `develop`, instalada no aparelho pelo Android Studio.
+2. Um PR da `develop` para a `main` roda os testes (`.github/workflows/ci.yml`).
+3. No merge, `.github/workflows/release.yml` gera o `.aab` assinado, numera a
+   versão e envia para o **teste interno** do Google Play. A promoção para teste
+   fechado e produção é manual, no Play Console.
+
+A publicação usa o ambiente `play-internal` do GitHub, restrito à `main`:
+
+| Nome | Tipo | O que é |
+|---|---|---|
+| `UPLOAD_KEYSTORE_BASE64` | segredo | arquivo `.jks` da chave de upload, em base64 |
+| `UPLOAD_KEYSTORE_PASSWORD` | segredo | senha do arquivo |
+| `UPLOAD_KEY_ALIAS` | segredo | alias da chave |
+| `UPLOAD_KEY_PASSWORD` | segredo | senha da chave |
+| `GCP_WORKLOAD_IDENTITY_PROVIDER` | variável | provedor de login federado no Google Cloud |
+| `GCP_SERVICE_ACCOUNT` | variável | e-mail da conta de serviço convidada no Play Console |
+
+Sem as duas variáveis, a pipeline só gera o `.aab` e o deixa nos artefatos da
+execução (é assim que se faz o primeiro envio, à mão, no Console).
 
 ## Pendências
 
