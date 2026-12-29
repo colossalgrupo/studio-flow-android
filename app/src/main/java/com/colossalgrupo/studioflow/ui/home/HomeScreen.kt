@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.AccessibilityNew
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ContentCut
+import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.HelpOutline
@@ -33,11 +34,13 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -338,6 +341,8 @@ private fun Profile(viewModel: HomeViewModel, onLoggedOut: () -> Unit, onChangeL
     val context = LocalContext.current
     fun open(url: String) = context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Initials(viewModel.userName, 96.dp)
         Text(viewModel.userName, style = MaterialTheme.typography.titleLarge)
@@ -349,5 +354,28 @@ private fun Profile(viewModel: HomeViewModel, onLoggedOut: () -> Unit, onChangeL
         NavRow(Icons.Outlined.Description, "Termos de uso") { open(TERMS_URL) }
         NavRow(Icons.Outlined.PrivacyTip, "Privacidade") { open(PRIVACY_URL) }
         NavRow(Icons.AutoMirrored.Outlined.Logout, "Sair") { viewModel.logout(onLoggedOut) }
+        NavRow(Icons.Outlined.DeleteForever, "Excluir minha conta") {
+            viewModel.deleteError = null
+            confirmDelete = true
+        }
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Excluir sua conta?") },
+            text = {
+                Text(
+                    viewModel.deleteError
+                        ?: "Seus dados de acesso são apagados e não dá para desfazer. " +
+                        "Registros de pagamento ficam guardados, sem o seu nome, pelo prazo da lei."
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = !viewModel.isDeleting, onClick = { viewModel.deleteAccount(onLoggedOut) }) {
+                    Text("Excluir", color = Danger)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Voltar") } }
+        )
     }
 }
