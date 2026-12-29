@@ -120,11 +120,13 @@ A publicação usa o ambiente `play-internal` do GitHub, restrito à `main`:
 | `UPLOAD_KEYSTORE_PASSWORD` | segredo | senha do arquivo |
 | `UPLOAD_KEY_ALIAS` | segredo | alias da chave |
 | `UPLOAD_KEY_PASSWORD` | segredo | senha da chave |
-| `GCP_WORKLOAD_IDENTITY_PROVIDER` | variável | provedor de login federado no Google Cloud |
-| `GCP_SERVICE_ACCOUNT` | variável | e-mail da conta de serviço convidada no Play Console |
 
-Sem as duas variáveis, a pipeline só gera o `.aab` e o deixa nos artefatos da
-execução (é assim que se faz o primeiro envio, à mão, no Console).
+O acesso ao Play é por login federado (sem chave): o provedor `github/android` e a
+conta `play-publisher` ficam no projeto `studio-schedulle` do Google Cloud, e a
+conta só pode liberar este app em faixas de teste.
+
+O primeiro envio é manual: baixe o `.aab` dos artefatos da primeira execução e
+suba no Play Console, em Teste interno.
 
 ## Pendências
 

@@ -93,7 +93,15 @@ def main():
         print(f"Versão {code} publicada no teste interno.")
     except ApiError as error:
         # Enquanto o app é um rascunho no Console, o Play só aceita versões em rascunho.
-        if "draft app" not in str(error).lower():
+        message = str(error).lower()
+        # O Play não reconhece o pacote antes do primeiro envio manual.
+        if "package not found" in message:
+            print(
+                "::warning::O Play ainda não conhece o pacote. Baixe o .aab dos artefatos "
+                "desta execução e faça o primeiro envio no Play Console, em Teste interno."
+            )
+            return
+        if "draft app" not in message:
             raise
         code = publish(token, package, bundle, "draft")
         print(

@@ -56,10 +56,11 @@ jobs:
           path: app/build/outputs/bundle/prodRelease/app-prod-release.aab
           if-no-files-found: error
       - name: Enviar ao teste interno
-        if: vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != ''
+        # Identificadores, não segredos: o Google Cloud só aceita este repositório,
+        # na main e no ambiente play-internal.
         env:
-          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: projects/845505824917/locations/global/workloadIdentityPools/github/providers/android
+          GCP_SERVICE_ACCOUNT: play-publisher@studio-schedulle.iam.gserviceaccount.com
         run: >
           python3 .github/scripts/play_upload.py
           com.colossalgrupo.studioflow
