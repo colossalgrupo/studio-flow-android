@@ -96,6 +96,8 @@ data class AppointmentDto(
     val pagamento: PaymentDto? = null,
     val pagamentoOnline: Boolean = false,
     val reembolsoSeCancelar: RefundDto? = null,
+    /** Telefone do estabelecimento, se ele informou um. */
+    val telefone: String? = null,
     /** Só em reserva ainda não paga: instante (ISO) até quando o horário fica guardado. */
     val reservadoAte: String? = null
 )

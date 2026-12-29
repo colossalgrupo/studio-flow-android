@@ -1,5 +1,8 @@
 package com.colossalgrupo.studioflow.ui.booking
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -83,13 +86,33 @@ fun openRoute(context: Context, address: AddressDto, waze: Boolean) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
 }
 
+/** Pop-up para escolher em qual app abrir a rota. */
 @Composable
-fun RouteButtons(address: AddressDto) {
+fun RouteDialog(address: AddressDto, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        AppButton("Google Maps", Modifier.weight(1f), ButtonKind.SECONDARY, Icons.Outlined.Place) { openRoute(context, address, false) }
-        AppButton("Waze", Modifier.weight(1f), ButtonKind.SECONDARY, Icons.Outlined.NearMe) { openRoute(context, address, true) }
+    fun choose(waze: Boolean) {
+        onDismiss()
+        openRoute(context, address, waze)
     }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Como chegar") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Abrir a rota em qual app?")
+                AppButton("Google Maps", kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Place) { choose(false) }
+                AppButton("Waze", kind = ButtonKind.SECONDARY, icon = Icons.Outlined.NearMe) { choose(true) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar") } }
+    )
+}
+
+@Composable
+fun RouteButton(address: AddressDto, modifier: Modifier = Modifier) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    AppButton("Como chegar", modifier, ButtonKind.SECONDARY, Icons.Outlined.NearMe) { choosing = true }
+    if (choosing) RouteDialog(address) { choosing = false }
 }
 
 @Composable
@@ -131,7 +154,7 @@ fun PlaceScreen(id: String, onBack: () -> Unit, onContinue: () -> Unit, viewMode
                 )
             }
         }
-        RouteButtons(place.endereco)
+        RouteButton(place.endereco)
         Text("Equipe", style = MaterialTheme.typography.titleMedium)
         detail.profissionais.forEach {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

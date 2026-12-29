@@ -14,6 +14,12 @@ fun dayAndTime(iso: String): String =
     LocalDateTime.parse(iso).format(DateTimeFormatter.ofPattern("EEE, dd/MM 'às' HH:mm", PtBr))
         .replaceFirstChar { it.uppercase() }
 
+/** Ex.: "Ter, 29/12". */
+fun day(iso: String): String =
+    LocalDateTime.parse(iso).format(DateTimeFormatter.ofPattern("EEE, dd/MM", PtBr))
+        .replace(".", "")
+        .replaceFirstChar { it.uppercase() }
+
 fun time(iso: String): String = LocalDateTime.parse(iso).format(DateTimeFormatter.ofPattern("HH:mm"))
 
 fun distance(meters: Float): String =

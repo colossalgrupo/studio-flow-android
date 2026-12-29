@@ -1,6 +1,7 @@
 package com.colossalgrupo.studioflow.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -82,7 +83,7 @@ fun AppButton(
     val active = enabled && !loading
     val background = when (kind) {
         ButtonKind.PRIMARY -> Modifier.background(BrandGradient, shape, alpha = if (active || loading) 1f else .45f)
-        ButtonKind.SECONDARY -> Modifier.background(Color.White, shape)
+        ButtonKind.SECONDARY -> Modifier.background(Color.White, shape).border(1.5.dp, Line, shape)
         ButtonKind.TEXT -> Modifier
         ButtonKind.DANGER -> Modifier.background(DangerSoft, shape)
     }
@@ -159,7 +160,7 @@ fun AppScreen(
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(Modifier.fillMaxSize().imePadding()) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
         TopBar(title, onBack)
         Column(
             modifier = Modifier
