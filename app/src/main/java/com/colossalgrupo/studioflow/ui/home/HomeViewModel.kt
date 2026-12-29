@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
+import com.colossalgrupo.studioflow.domain.repository.AuthResult
 import com.colossalgrupo.studioflow.data.location.LocationService
 import com.colossalgrupo.studioflow.data.location.UserPlace
 import com.colossalgrupo.studioflow.data.remote.BookingApi
@@ -102,6 +103,20 @@ class HomeViewModel(
     private fun isUpcoming(item: AppointmentDto) =
         item.status != "CANCELADO" && item.status != "CONCLUIDO" &&
             LocalDateTime.parse(item.dataHora).isAfter(LocalDateTime.now())
+
+    var deleteError by mutableStateOf<String?>(null)
+    var isDeleting by mutableStateOf(false)
+        private set
+
+    fun deleteAccount(onDone: () -> Unit) {
+        if (isDeleting) return
+        isDeleting = true
+        viewModelScope.launch {
+            val result = authRepository.deleteAccount()
+            isDeleting = false
+            if (result is AuthResult.Failure) deleteError = result.message else onDone()
+        }
+    }
 
     fun logout(onDone: () -> Unit) {
         viewModelScope.launch {

@@ -97,6 +97,12 @@ class RemoteAuthRepository(
         }
     }
 
+    override suspend fun deleteAccount() = call {
+        accountApi.delete()
+        sessionStorage.clear()
+        AuthResult.Success
+    }
+
     private suspend fun open(response: SessionDto): AuthResult {
         // Este app é só para o cliente final.
         if (response.tipoPerfil != TipoPerfilDto.CLIENTE) {
