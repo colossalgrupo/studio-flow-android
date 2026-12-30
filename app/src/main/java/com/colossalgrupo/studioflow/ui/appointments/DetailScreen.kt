@@ -3,25 +3,24 @@ package com.colossalgrupo.studioflow.ui.appointments
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.NearMe
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,18 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.colossalgrupo.studioflow.data.remote.dto.AppointmentDto
 import com.colossalgrupo.studioflow.ui.auth.ErrorText
@@ -52,20 +45,24 @@ import com.colossalgrupo.studioflow.ui.components.AppButton
 import com.colossalgrupo.studioflow.ui.components.AppCard
 import com.colossalgrupo.studioflow.ui.components.AppScreen
 import com.colossalgrupo.studioflow.ui.components.ButtonKind
+import com.colossalgrupo.studioflow.ui.components.IconTile
 import com.colossalgrupo.studioflow.ui.components.Initials
 import com.colossalgrupo.studioflow.ui.components.LineItem
 import com.colossalgrupo.studioflow.ui.components.Loading
+import com.colossalgrupo.studioflow.ui.components.RouteMap
 import com.colossalgrupo.studioflow.ui.components.categoryCover
 import com.colossalgrupo.studioflow.ui.components.day
 import com.colossalgrupo.studioflow.ui.components.dayAndTime
 import com.colossalgrupo.studioflow.ui.components.money
 import com.colossalgrupo.studioflow.ui.components.time
 import com.colossalgrupo.studioflow.ui.home.StatusBadge
+import com.colossalgrupo.studioflow.ui.theme.Amber
+import com.colossalgrupo.studioflow.ui.theme.AmberSoft
 import com.colossalgrupo.studioflow.ui.theme.Danger
-import com.colossalgrupo.studioflow.ui.theme.Green
+import com.colossalgrupo.studioflow.ui.theme.DangerSoft
 import com.colossalgrupo.studioflow.ui.theme.Muted
-import org.koin.androidx.compose.koinViewModel
 import java.time.LocalDateTime
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun DetailScreen(
@@ -152,76 +149,57 @@ fun DetailScreen(
     }
 
     if (confirming && item != null) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text("Cancelar este horário?") },
-            text = {
-                val refund = item.reembolsoSeCancelar?.let {
-                    if (it.percentual > 0) {
-                        "\n\nVocê recebe de volta ${money(it.valor)} (${it.percentual}% do valor pago)."
-                    } else {
-                        "\n\nCom esta antecedência, o valor pago não é devolvido."
-                    }
-                }.orEmpty()
-                Text("${item.servicoNome}, ${dayAndTime(item.dataHora)}.$refund")
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirming = false
-                    viewModel.cancel(item.id)
-                }) { Text("Sim, cancelar", color = Danger) }
-            },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text("Manter meu horário") } }
+        CancelSheet(
+            item = item,
+            onDismiss = { confirming = false },
+            onConfirm = {
+                confirming = false
+                viewModel.cancel(item.id)
+            }
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CancelSheet(item: AppointmentDto, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Color.White
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            IconTile(Icons.Outlined.CalendarMonth, color = Danger, background = DangerSoft, size = 72.dp)
+            Text("Cancelar este horário?", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Text(
+                "${item.servicoNome}, ${dayAndTime(item.dataHora)}.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = Muted,
+                textAlign = TextAlign.Center
+            )
+            item.reembolsoSeCancelar?.let {
+                Text(
+                    if (it.percentual > 0) {
+                        "Você recebe de volta ${money(it.valor)} (${it.percentual}% do valor pago)."
+                    } else {
+                        "Com esta antecedência, o valor pago não é devolvido."
+                    },
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AmberSoft).padding(14.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Amber,
+                    textAlign = TextAlign.Center
+                )
+            }
+            AppButton("Sim, cancelar", kind = ButtonKind.DANGER, onClick = onConfirm)
+            AppButton("Manter meu horário", onClick = onDismiss)
+        }
     }
 }
 
 private fun dial(context: Context, phone: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }
-}
-
-/** Mapa ilustrativo, como no protótipo. O trajeto de verdade abre no app de mapas. */
-@Composable
-private fun RouteMap(onClick: () -> Unit) {
-    Canvas(
-        Modifier
-            .fillMaxWidth()
-            .height(150.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(Color(0xFFE9EFE8))
-            .clickable(onClick = onClick)
-            .semantics { contentDescription = "Abrir rota no mapa" }
-    ) {
-        // Desenhado em 358x150 e recortado para preencher a largura.
-        val factor = maxOf(size.width / 358f, size.height / 150f)
-        withTransform({
-            translate((size.width - 358f * factor) / 2, (size.height - 150f * factor) / 2)
-            scale(factor, factor, Offset.Zero)
-        }) {
-            drawPath(Path().apply { moveTo(250f, 0f); lineTo(358f, 0f); lineTo(358f, 68f); lineTo(268f, 68f); close() }, Color(0xFFCFE6D3))
-            val river = Path().apply {
-                moveTo(0f, 117f)
-                quadraticBezierTo(90f, 87f, 180f, 117f)
-                quadraticBezierTo(270f, 147f, 358f, 107f)
-                lineTo(358f, 137f)
-                quadraticBezierTo(270f, 161f, 180f, 137f)
-                quadraticBezierTo(90f, 113f, 0f, 150f)
-                close()
-            }
-            drawPath(river, Color(0xFFCFE4F0))
-            listOf(
-                Offset(-10f, 90f) to Offset(370f, 45f),
-                Offset(80f, -10f) to Offset(130f, 160f),
-                Offset(260f, -10f) to Offset(230f, 160f),
-                Offset(-10f, 27f) to Offset(370f, 57f)
-            ).forEach { (from, to) -> drawLine(Color.White, from, to, strokeWidth = 12f) }
-            val route = Path().apply { moveTo(95f, 93f); lineTo(116f, 75f); lineTo(205f, 65f); lineTo(215f, 52f) }
-            drawPath(route, Green, style = Stroke(5f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 9f))))
-            drawCircle(Color.White, 13.5f, Offset(95f, 93f))
-            drawCircle(Color(0xFF2F6FE0), 8.5f, Offset(95f, 93f))
-            drawCircle(Color.White, 19f, Offset(215f, 51f))
-            drawCircle(Green, 15f, Offset(215f, 51f))
-            drawCircle(Color.White, 5f, Offset(215f, 51f))
-        }
-    }
 }

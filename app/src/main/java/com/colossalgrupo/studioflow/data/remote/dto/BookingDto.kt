@@ -44,8 +44,13 @@ data class PlaceDetailDto(
     val servicos: List<ServiceDto>,
     val profissionais: List<ProfessionalDto>,
     val pagamentoOnline: Boolean = false,
-    val politicaCancelamento: CancellationPolicyDto? = null
+    val politicaCancelamento: CancellationPolicyDto? = null,
+    val funcionamento: List<OpeningDto> = emptyList()
 )
+
+/** Um período de funcionamento; horas no formato "09:00:00". */
+@Serializable
+data class OpeningDto(val diaSemana: String, val horaInicio: String, val horaFim: String)
 
 /** Percentual devolvido conforme a antecedência do cancelamento. */
 @Serializable

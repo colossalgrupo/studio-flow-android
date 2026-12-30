@@ -1,8 +1,5 @@
 package com.colossalgrupo.studioflow.ui.booking
 
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -10,15 +7,23 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -26,16 +31,20 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,7 +54,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.colossalgrupo.studioflow.data.remote.dto.AddressDto
 import com.colossalgrupo.studioflow.data.remote.dto.AppointmentDto
@@ -53,27 +62,38 @@ import com.colossalgrupo.studioflow.ui.auth.ErrorText
 import com.colossalgrupo.studioflow.ui.components.AppButton
 import com.colossalgrupo.studioflow.ui.components.AppCard
 import com.colossalgrupo.studioflow.ui.components.AppScreen
+import com.colossalgrupo.studioflow.ui.components.BackButton
+import com.colossalgrupo.studioflow.ui.components.Badge
 import com.colossalgrupo.studioflow.ui.components.ButtonKind
 import com.colossalgrupo.studioflow.ui.components.ErrorBlock
+import com.colossalgrupo.studioflow.ui.components.Footer
 import com.colossalgrupo.studioflow.ui.components.IconTile
 import com.colossalgrupo.studioflow.ui.components.Initials
 import com.colossalgrupo.studioflow.ui.components.LineItem
 import com.colossalgrupo.studioflow.ui.components.Loading
 import com.colossalgrupo.studioflow.ui.components.PtBr
+import com.colossalgrupo.studioflow.ui.components.RouteMap
 import com.colossalgrupo.studioflow.ui.components.categoryCover
 import com.colossalgrupo.studioflow.ui.components.categoryLabel
 import com.colossalgrupo.studioflow.ui.components.dayAndTime
+import com.colossalgrupo.studioflow.ui.components.duration
+import com.colossalgrupo.studioflow.ui.components.fullDay
 import com.colossalgrupo.studioflow.ui.components.money
+import com.colossalgrupo.studioflow.ui.components.moneyShort
+import com.colossalgrupo.studioflow.ui.components.openingLabel
 import com.colossalgrupo.studioflow.ui.components.time
+import com.colossalgrupo.studioflow.ui.theme.Amber
+import com.colossalgrupo.studioflow.ui.theme.AmberSoft
 import com.colossalgrupo.studioflow.ui.theme.Green
 import com.colossalgrupo.studioflow.ui.theme.GreenSoft
 import com.colossalgrupo.studioflow.ui.theme.Line
 import com.colossalgrupo.studioflow.ui.theme.Muted
-import org.koin.androidx.compose.koinViewModel
-import org.koin.compose.koinInject
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.format.TextStyle
+import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 /** Abre o endereço no app de mapas escolhido. */
 fun openRoute(context: Context, address: AddressDto, waze: Boolean) {
@@ -119,50 +139,92 @@ fun RouteButton(address: AddressDto, modifier: Modifier = Modifier) {
 fun PlaceScreen(id: String, onBack: () -> Unit, onContinue: () -> Unit, viewModel: PlaceViewModel = koinViewModel()) {
     LaunchedEffect(id) { viewModel.load(id) }
     val detail = viewModel.detail
+    var choosingRoute by rememberSaveable { mutableStateOf(false) }
 
-    AppScreen(
-        title = detail?.local?.nome.orEmpty(),
-        onBack = onBack,
-        footer = if (detail != null && detail.servicos.isNotEmpty()) {
-            { AppButton("Ver serviços e horários", onClick = onContinue) }
-        } else {
-            null
-        }
-    ) {
-        viewModel.error?.let { message -> ErrorBlock(message) { viewModel.load(id) } }
-        if (detail == null) {
+    if (detail == null) {
+        AppScreen(title = "", onBack = onBack) {
+            viewModel.error?.let { message -> ErrorBlock(message) { viewModel.load(id) } }
             if (viewModel.isLoading) Loading()
-            return@AppScreen
         }
-        val place = detail.local
-        Image(
-            painterResource(categoryCover(place.categoria)),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(24.dp))
-        )
-        Text(place.nome, style = MaterialTheme.typography.headlineSmall)
-        Text(categoryLabel(place.categoria), color = Muted)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconTile(Icons.Outlined.Place)
-            Column {
-                Text("${place.endereco.logradouro}, ${place.endereco.numero}", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "${place.endereco.bairro}, ${place.endereco.cidade} · ${place.endereco.estado}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Muted
-                )
-            }
-        }
-        RouteButton(place.endereco)
-        Text("Equipe", style = MaterialTheme.typography.titleMedium)
-        detail.profissionais.forEach {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Initials(it.nome)
-                Text(it.nome, style = MaterialTheme.typography.titleSmall)
-            }
-        }
+        return
     }
+    val place = detail.local
+
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Box {
+                Image(
+                    painterResource(categoryCover(place.categoria)),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxWidth().height(250.dp)
+                )
+                Box(Modifier.statusBarsPadding().padding(start = 20.dp, top = 16.dp)) { BackButton(onBack) }
+            }
+            Column(
+                modifier = Modifier
+                    .offset(y = (-28).dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(place.nome, style = MaterialTheme.typography.headlineSmall)
+                        Text(categoryLabel(place.categoria), style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
+                    openingLabel(detail.funcionamento)?.let {
+                        if (it.startsWith("Aberto")) Badge(it) else Badge(it, Amber, AmberSoft)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconTile(Icons.Outlined.Place)
+                    Column {
+                        Text("${place.endereco.logradouro}, ${place.endereco.numero}", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "${place.endereco.bairro}, ${place.endereco.cidade} · ${place.endereco.estado}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Muted
+                        )
+                    }
+                }
+                RouteMap { choosingRoute = true }
+                AppButton("Como chegar", kind = ButtonKind.SECONDARY, icon = Icons.Outlined.NearMe) { choosingRoute = true }
+                val count = detail.profissionais.size
+                if (count > 0) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Equipe", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            if (count == 1) "1 profissional" else "$count profissionais",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Green
+                        )
+                    }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        detail.profissionais.forEach {
+                            Column(
+                                modifier = Modifier.width(64.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Initials(it.nome, 58.dp)
+                                Text(
+                                    it.nome.substringBefore(' '),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (detail.servicos.isNotEmpty()) Footer { AppButton("Ver serviços e horários", onClick = onContinue) }
+    }
+    if (choosingRoute) RouteDialog(place.endereco) { choosingRoute = false }
 }
 
 @Composable
@@ -175,7 +237,20 @@ private fun StepBar(step: Int) {
 }
 
 @Composable
-private fun Option(selected: Boolean, onClick: () -> Unit, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+private fun PriceLine(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Muted)
+        Text(value, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+@Composable
+private fun Option(
+    selected: Boolean,
+    onClick: () -> Unit,
+    price: String? = null,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit
+) {
     val shape = RoundedCornerShape(22.dp)
     Row(
         modifier = Modifier
@@ -189,7 +264,10 @@ private fun Option(selected: Boolean, onClick: () -> Unit, content: @Composable 
         verticalAlignment = Alignment.CenterVertically
     ) {
         content()
-        RadioButton(selected = selected, onClick = null)
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (price != null) Text(price, style = MaterialTheme.typography.titleSmall)
+            RadioButton(selected = selected, onClick = null)
+        }
     }
 }
 
@@ -200,7 +278,7 @@ fun ServiceScreen(onBack: () -> Unit, onContinue: () -> Unit, session: BookingSe
         title = "Escolha o serviço",
         onBack = onBack,
         footer = {
-            selected?.let { LineItem(it.nome, money(it.preco)) }
+            selected?.let { PriceLine("${it.nome} · ${duration(it.duracaoMin)}", money(it.preco)) }
             AppButton("Continuar", enabled = selected != null) {
                 if (session.service != selected) session.professional = null
                 session.service = selected
@@ -210,13 +288,12 @@ fun ServiceScreen(onBack: () -> Unit, onContinue: () -> Unit, session: BookingSe
     ) {
         StepBar(1)
         session.place?.servicos.orEmpty().forEach { service ->
-            Option(selected?.id == service.id, { selected = service }) {
+            Option(selected?.id == service.id, { selected = service }, price = moneyShort(service.preco)) {
                 IconTile(Icons.Outlined.ContentCut, size = 52.dp)
                 Column(Modifier.weight(1f)) {
                     Text(service.nome, style = MaterialTheme.typography.titleSmall)
-                    Text("${service.duracaoMin} min", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    Text(duration(service.duracaoMin), style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
-                Text(money(service.preco), style = MaterialTheme.typography.titleSmall)
             }
         }
     }
@@ -293,9 +370,15 @@ private fun MonthCalendar(selected: LocalDate, onSelect: (LocalDate) -> Unit) {
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(2.dp)
-                                .height(40.dp)
+                                .height(34.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (day == selected) Green else Color.Transparent)
+                                .background(
+                                    when {
+                                        day == selected -> Green
+                                        enabled -> GreenSoft
+                                        else -> Color.Transparent
+                                    }
+                                )
                                 .clickable(enabled = enabled) { onSelect(day) },
                             contentAlignment = Alignment.Center
                         ) {
@@ -305,7 +388,7 @@ private fun MonthCalendar(selected: LocalDate, onSelect: (LocalDate) -> Unit) {
                                 color = when {
                                     day == selected -> Color.White
                                     enabled -> MaterialTheme.colorScheme.onSurface
-                                    else -> Line
+                                    else -> Muted.copy(alpha = .5f)
                                 }
                             )
                         }
@@ -331,6 +414,7 @@ fun DateTimeScreen(
     onChosen: (String) -> Unit,
     error: String? = null,
     loading: Boolean = false,
+    price: String? = null,
     viewModel: SlotsViewModel = koinViewModel()
 ) {
     LaunchedEffect(serviceId, professionalId) { viewModel.select(viewModel.date, serviceId, professionalId) }
@@ -340,7 +424,10 @@ fun DateTimeScreen(
         title = "Data e horário",
         onBack = onBack,
         footer = {
-            if (selected != null) LineItem("Escolhido", dayAndTime(selected.dataHora))
+            if (selected != null) {
+                if (price != null) PriceLine(dayAndTime(selected.dataHora), price)
+                else LineItem("Escolhido", dayAndTime(selected.dataHora))
+            }
             ErrorText(error)
             AppButton(actionText, enabled = selected != null, loading = loading) {
                 selected?.let {
@@ -359,30 +446,35 @@ fun DateTimeScreen(
             }
             slots == null -> Loading()
             slots.isEmpty() -> Text("Sem horários livres neste dia.", color = Muted)
-            else -> slots.chunked(4).forEach { line ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    line.forEach { slot ->
-                        val on = slot == selected
-                        val shape = RoundedCornerShape(14.dp)
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(46.dp)
-                                .clip(shape)
-                                .background(if (on) Green else Color.White)
-                                .border(1.5.dp, if (on) Green else Line, shape)
-                                .clickable { viewModel.selected = slot },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                time(slot.dataHora),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (on) Color.White else MaterialTheme.colorScheme.onSurface,
-                                textDecoration = TextDecoration.None
-                            )
+            else -> {
+                val (morning, afternoon) = slots.partition { LocalDateTime.parse(it.dataHora).hour < 12 }
+                listOf("Manhã" to morning, "Tarde" to afternoon).filter { it.second.isNotEmpty() }.forEach { (label, period) ->
+                    Text(label, style = MaterialTheme.typography.titleSmall)
+                    period.chunked(4).forEach { line ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            line.forEach { slot ->
+                                val on = slot == selected
+                                val shape = RoundedCornerShape(14.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(46.dp)
+                                        .clip(shape)
+                                        .background(if (on) Green else Color.White)
+                                        .border(1.5.dp, if (on) Green else Line, shape)
+                                        .clickable { viewModel.selected = slot },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        time(slot.dataHora),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (on) Color.White else MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                            repeat(4 - line.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
-                    repeat(4 - line.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
@@ -406,7 +498,7 @@ fun ReviewScreen(
         onBack = onBack,
         footer = {
             ErrorText(viewModel.error)
-            AppButton("Reservar e pagar", enabled = online, loading = viewModel.isLoading) {
+            AppButton("Ir para o pagamento", enabled = online, loading = viewModel.isLoading) {
                 viewModel.book(onBooked)
             }
         }
@@ -417,15 +509,26 @@ fun ReviewScreen(
             return@AppScreen
         }
         AppCard {
-            Text(place.local.nome, style = MaterialTheme.typography.titleMedium)
-            Text(place.local.endereco.short, style = MaterialTheme.typography.bodySmall, color = Muted)
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    painterResource(categoryCover(place.local.categoria)),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(72.dp).clip(RoundedCornerShape(16.dp))
+                )
+                Column {
+                    Text(place.local.nome, style = MaterialTheme.typography.titleMedium)
+                    Text(place.local.endereco.short, style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+            }
         }
         AppCard {
             LineItem("Serviço", service.nome)
             LineItem("Profissional", session.professionalName(slot.profissionalId))
-            LineItem("Quando", dayAndTime(slot.dataHora))
-            LineItem("Duração", "${service.duracaoMin} min")
-            LineItem("Total", money(service.preco))
+            LineItem("Data", fullDay(slot.dataHora))
+            LineItem("Horário", "${time(slot.dataHora)} · ${duration(service.duracaoMin)}")
+            HorizontalDivider(color = Line)
+            PriceLine("Total", money(service.preco))
         }
         place.politicaCancelamento?.let { policy ->
             AppCard {

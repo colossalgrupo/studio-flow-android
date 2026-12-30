@@ -15,32 +15,37 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.AccessibilityNew
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.ContentCut
-import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.PanTool
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,31 +56,37 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.colossalgrupo.studioflow.ui.PRIVACY_URL
-import com.colossalgrupo.studioflow.ui.TERMS_URL
 import com.colossalgrupo.studioflow.data.remote.dto.AppointmentDto
 import com.colossalgrupo.studioflow.data.remote.dto.PlaceDto
+import com.colossalgrupo.studioflow.ui.PRIVACY_URL
+import com.colossalgrupo.studioflow.ui.TERMS_URL
 import com.colossalgrupo.studioflow.ui.components.AppCard
-import com.colossalgrupo.studioflow.ui.components.AppField
 import com.colossalgrupo.studioflow.ui.components.Badge
+import com.colossalgrupo.studioflow.ui.components.BottomTabs
 import com.colossalgrupo.studioflow.ui.components.ErrorBlock
 import com.colossalgrupo.studioflow.ui.components.IconTile
 import com.colossalgrupo.studioflow.ui.components.Initials
 import com.colossalgrupo.studioflow.ui.components.Loading
 import com.colossalgrupo.studioflow.ui.components.NavRow
+import com.colossalgrupo.studioflow.ui.components.categoryColors
 import com.colossalgrupo.studioflow.ui.components.categoryCover
+import com.colossalgrupo.studioflow.ui.components.categoryIcon
 import com.colossalgrupo.studioflow.ui.components.categoryLabel
+import com.colossalgrupo.studioflow.ui.components.dayAndMonth
 import com.colossalgrupo.studioflow.ui.components.dayAndTime
 import com.colossalgrupo.studioflow.ui.components.distance
-import com.colossalgrupo.studioflow.ui.components.money
+import com.colossalgrupo.studioflow.ui.components.moneyShort
+import com.colossalgrupo.studioflow.ui.components.time
 import com.colossalgrupo.studioflow.ui.theme.Amber
 import com.colossalgrupo.studioflow.ui.theme.AmberSoft
 import com.colossalgrupo.studioflow.ui.theme.BrandGradient
@@ -84,6 +95,8 @@ import com.colossalgrupo.studioflow.ui.theme.DangerSoft
 import com.colossalgrupo.studioflow.ui.theme.Green
 import com.colossalgrupo.studioflow.ui.theme.GreenOnDark
 import com.colossalgrupo.studioflow.ui.theme.GreenSoft
+import com.colossalgrupo.studioflow.ui.theme.Ink
+import com.colossalgrupo.studioflow.ui.theme.Line
 import com.colossalgrupo.studioflow.ui.theme.Muted
 import org.koin.androidx.compose.koinViewModel
 
@@ -114,17 +127,11 @@ fun HomeScreen(
                 else -> Profile(viewModel, onLoggedOut, onChangeLocation)
             }
         }
-        NavigationBar(containerColor = Color.White) {
-            listOf("Início" to Icons.Outlined.Home, "Agenda" to Icons.Outlined.CalendarMonth, "Perfil" to Icons.Outlined.Person)
-                .forEachIndexed { index, (label, icon) ->
-                    NavigationBarItem(
-                        selected = tab == index,
-                        onClick = { tab = index },
-                        icon = { Icon(icon, contentDescription = null) },
-                        label = { Text(label) }
-                    )
-                }
-        }
+        BottomTabs(
+            listOf("Início" to Icons.Outlined.Home, "Agenda" to Icons.Outlined.CalendarMonth, "Perfil" to Icons.Outlined.Person),
+            selected = tab,
+            onSelect = { tab = it }
+        )
     }
 }
 
@@ -154,7 +161,14 @@ private fun Explore(
         Text("Olá, ${viewModel.userName.substringBefore(' ')}", style = MaterialTheme.typography.bodyMedium, color = Muted)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(Icons.Outlined.Place, contentDescription = null, tint = Green, modifier = Modifier.size(18.dp))
-            Text(viewModel.origin?.label ?: "Escolher localização", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                viewModel.origin?.label ?: "Escolher localização",
+                Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "Mudar localização", modifier = Modifier.size(18.dp))
         }
     }
     val focus = LocalFocusManager.current
@@ -162,7 +176,7 @@ private fun Explore(
         query = text
         viewModel.search(text)
     }
-    AppField(query, ::type, "Buscar", icon = Icons.Outlined.Search, placeholder = "Nome, endereço ou bairro")
+    SearchField(query, ::type)
     if (viewModel.suggestions.isNotEmpty()) {
         AppCard {
             Text("Ver o que há perto de", style = MaterialTheme.typography.labelMedium, color = Muted)
@@ -187,20 +201,21 @@ private fun Explore(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Initials(next.profissionalNome, 54.dp)
-            Column {
+            Initials(next.profissionalNome, 56.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("Seu próximo horário", style = MaterialTheme.typography.bodySmall, color = GreenOnDark)
                 Text(dayAndTime(next.dataHora), style = MaterialTheme.typography.titleMedium, color = Color.White)
                 Text("${next.servicoNome} · ${next.estabelecimentoNome}", style = MaterialTheme.typography.bodySmall, color = GreenOnDark)
             }
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = Color.White)
         }
     }
 
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         categories.forEach { (value, label, icon) ->
             val selected = category == value
             Column(
-                modifier = Modifier.clickable { category = value },
+                modifier = Modifier.width(62.dp).clickable { category = value },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -208,12 +223,12 @@ private fun Explore(
                     modifier = Modifier
                         .size(62.dp)
                         .clip(RoundedCornerShape(21.dp))
-                        .background(if (selected) Green else Color.White),
+                        .background(if (selected) BrandGradient else SolidColor(Color.White)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(icon, contentDescription = null, tint = if (selected) Color.White else Green)
                 }
-                Text(label, style = MaterialTheme.typography.labelSmall)
+                Text(label, style = MaterialTheme.typography.labelSmall, color = if (selected) Green else Ink, maxLines = 1, softWrap = false)
             }
         }
     }
@@ -270,9 +285,9 @@ private fun PlaceCard(place: PlaceDto, meters: Float?, onClick: () -> Unit) {
                 Text(place.nome, style = MaterialTheme.typography.titleSmall)
                 Text("${categoryLabel(place.categoria)} · ${place.endereco.bairro}", style = MaterialTheme.typography.bodySmall, color = Muted)
                 Text(
-                    listOfNotNull(meters?.let(::distance), "desde ${money(place.precoAPartir)}").joinToString(" · "),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Green
+                    listOfNotNull(meters?.let(::distance), "desde ${moneyShort(place.precoAPartir)}").joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted
                 )
             }
         }
@@ -313,15 +328,50 @@ private fun Agenda(viewModel: HomeViewModel, onAppointment: (String) -> Unit) {
 private fun AppointmentCard(item: AppointmentDto, onClick: () -> Unit) {
     AppCard(onClick = onClick) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconTile(Icons.Outlined.CalendarMonth)
+            val (color, background) = categoryColors(item.categoria)
+            IconTile(categoryIcon(item.categoria), color = color, background = background)
             Column(Modifier.weight(1f)) {
                 Text(item.servicoNome, style = MaterialTheme.typography.titleSmall)
                 Text(item.estabelecimentoNome, style = MaterialTheme.typography.bodySmall, color = Muted)
             }
             StatusBadge(item)
         }
-        Text(dayAndTime(item.dataHora), style = MaterialTheme.typography.labelMedium, color = Green)
+        HorizontalDivider(Modifier.padding(top = 4.dp), color = Line)
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconText(Icons.Outlined.CalendarToday, dayAndMonth(item.dataHora))
+            IconText(Icons.Outlined.Schedule, time(item.dataHora))
+        }
     }
+}
+
+@Composable
+private fun IconText(icon: ImageVector, text: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = Green, modifier = Modifier.size(16.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+private fun SearchField(value: String, onChange: (String) -> Unit) {
+    TextField(
+        value = value,
+        onValueChange = onChange,
+        singleLine = true,
+        placeholder = { Text("Buscar local ou endereço", color = Muted, style = MaterialTheme.typography.bodyMedium) },
+        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = Muted) },
+        textStyle = MaterialTheme.typography.bodyMedium,
+        shape = RoundedCornerShape(18.dp),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = Color.White,
+            unfocusedContainerColor = Color.White,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(6.dp, RoundedCornerShape(18.dp), ambientColor = Color(0x220E3C20), spotColor = Color(0x330E3C20))
+    )
 }
 
 @Composable
@@ -350,15 +400,20 @@ private fun Profile(viewModel: HomeViewModel, onLoggedOut: () -> Unit, onChangeL
     }
     AppCard {
         NavRow(Icons.Outlined.Place, "Minha localização", onChangeLocation)
+    }
+    AppCard {
         NavRow(Icons.Outlined.HelpOutline, "Ajuda") { open("mailto:contato@studioschedulle.com.br") }
         NavRow(Icons.Outlined.Description, "Termos de uso") { open(TERMS_URL) }
         NavRow(Icons.Outlined.PrivacyTip, "Privacidade") { open(PRIVACY_URL) }
         NavRow(Icons.AutoMirrored.Outlined.Logout, "Sair") { viewModel.logout(onLoggedOut) }
-        NavRow(Icons.Outlined.DeleteForever, "Excluir minha conta") {
+    }
+    TextButton(
+        onClick = {
             viewModel.deleteError = null
             confirmDelete = true
-        }
-    }
+        },
+        modifier = Modifier.fillMaxWidth()
+    ) { Text("Excluir minha conta", color = Muted) }
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },

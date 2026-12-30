@@ -5,9 +5,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -45,6 +48,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -91,6 +96,13 @@ fun AppButton(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = if (kind == ButtonKind.TEXT) 48.dp else 56.dp)
+            .then(
+                if (kind == ButtonKind.PRIMARY && active) {
+                    Modifier.shadow(8.dp, shape, ambientColor = Green, spotColor = Green)
+                } else {
+                    Modifier
+                }
+            )
             .clip(shape)
             .then(background)
             .clickable(enabled = active, onClick = onClick)
@@ -197,7 +209,8 @@ fun AppField(
     enabled: Boolean = true,
     keyboardType: KeyboardType = KeyboardType.Text,
     icon: ImageVector? = null,
-    placeholder: String = ""
+    placeholder: String = "",
+    transformation: VisualTransformation = VisualTransformation.None
 ) {
     var visible by rememberSaveable { mutableStateOf(false) }
     val password = keyboardType == KeyboardType.Password
@@ -223,7 +236,7 @@ fun AppField(
             } else {
                 null
             },
-            visualTransformation = if (password && !visible) PasswordVisualTransformation() else VisualTransformation.None,
+            visualTransformation = if (password && !visible) PasswordVisualTransformation() else transformation,
             keyboardOptions = KeyboardOptions(
                 keyboardType = keyboardType,
                 capitalization = if (keyboardType == KeyboardType.Text) {
@@ -299,7 +312,7 @@ fun NavRow(icon: ImageVector, text: String, onClick: () -> Unit) {
     }
 }
 
-/** Tela de resultado: símbolo, título, explicação e ações. */
+/** Tela de resultado: símbolo, título, explicação e ações. Com [success], o selo verde em degradê. */
 @Composable
 fun ResultScreen(
     icon: ImageVector,
@@ -307,6 +320,7 @@ fun ResultScreen(
     message: String,
     color: Color = Green,
     background: Color = GreenSoft,
+    success: Boolean = false,
     extra: @Composable ColumnScope.() -> Unit = {},
     actions: @Composable ColumnScope.() -> Unit
 ) {
@@ -314,19 +328,43 @@ fun ResultScreen(
         modifier = Modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(
-            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Box(Modifier.size(140.dp).clip(CircleShape).background(background), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(72.dp))
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()).fillMaxWidth().heightIn(min = maxHeight),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
+            ) {
+                if (success) {
+                    Box(Modifier.size(148.dp).clip(CircleShape).background(GreenSoft), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(108.dp).clip(CircleShape).background(BrandGradient), contentAlignment = Alignment.Center) {
+                            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(52.dp))
+                        }
+                    }
+                } else {
+                    Box(Modifier.size(108.dp).clip(CircleShape).background(background), contentAlignment = Alignment.Center) {
+                        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(52.dp))
+                    }
+                }
+                Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                Text(message, style = MaterialTheme.typography.bodyLarge, color = Muted, textAlign = TextAlign.Center)
+                extra()
             }
-            Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-            Text(message, style = MaterialTheme.typography.bodyLarge, color = Muted, textAlign = TextAlign.Center)
-            extra()
         }
         actions()
+    }
+}
+
+/** Topo ilustrado das telas de código e senha. */
+@Composable
+fun Hero(icon: ImageVector, title: String, message: AnnotatedString) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        IconTile(icon, size = 96.dp)
+        Text(title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(message, style = MaterialTheme.typography.bodyLarge, color = Muted, textAlign = TextAlign.Center)
     }
 }
 
@@ -342,5 +380,37 @@ fun ErrorBlock(message: String, onRetry: () -> Unit) {
     AppCard {
         Text(message, style = MaterialTheme.typography.bodyMedium)
         AppButton("Tentar novamente", kind = ButtonKind.SECONDARY, onClick = onRetry)
+    }
+}
+
+/** Barra de abas com o topo arredondado; a aba atual ganha a pílula verde. */
+@Composable
+fun BottomTabs(tabs: List<Pair<String, ImageVector>>, selected: Int, onSelect: (Int) -> Unit) {
+    Surface(shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp), color = Color.White, shadowElevation = 14.dp) {
+        Row(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.SpaceAround
+        ) {
+            tabs.forEachIndexed { index, (label, icon) ->
+                val on = index == selected
+                val color = if (on) Green else Muted
+                Column(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(16.dp))
+                        .selectable(selected = on, role = Role.Tab) { onSelect(index) }
+                        .defaultMinSize(minWidth = 84.dp, minHeight = 48.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Box(
+                        Modifier.clip(CircleShape).background(if (on) GreenSoft else Color.Transparent)
+                            .padding(horizontal = 18.dp, vertical = 4.dp)
+                    ) {
+                        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+                    }
+                    Text(label, style = MaterialTheme.typography.labelSmall, color = color)
+                }
+            }
+        }
     }
 }
