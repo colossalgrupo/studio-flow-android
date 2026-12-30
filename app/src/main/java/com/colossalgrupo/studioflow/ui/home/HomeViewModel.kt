@@ -132,7 +132,7 @@ class LocationViewModel(private val location: LocationService) : androidx.lifecy
     var error by mutableStateOf<String?>(null)
         private set
 
-    fun useDevice(onDone: () -> Unit) = resolve("Não achamos sua posição. Digite o bairro ou CEP.", onDone) {
+    fun useDevice(onDone: () -> Unit) = resolve("Não achamos sua posição. Digite a rua, o bairro ou a cidade.", onDone) {
         location.useDevicePosition()
     }
 
