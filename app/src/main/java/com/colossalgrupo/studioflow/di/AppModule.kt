@@ -7,7 +7,6 @@ import com.colossalgrupo.studioflow.data.remote.AccountApi
 import com.colossalgrupo.studioflow.data.remote.AuthApi
 import com.colossalgrupo.studioflow.data.remote.AuthInterceptor
 import com.colossalgrupo.studioflow.data.remote.BookingApi
-import com.colossalgrupo.studioflow.data.remote.CepApi
 import com.colossalgrupo.studioflow.data.remote.NetworkModule
 import com.colossalgrupo.studioflow.data.remote.SessionEvents
 import com.colossalgrupo.studioflow.data.remote.TokenAuthenticator
@@ -67,15 +66,9 @@ object AppModule {
             NetworkModule.retrofit(client).create(BookingApi::class.java)
         }
 
-        // Consulta de CEP: serviço de fora, por isso sem o token da sessão.
-        single<CepApi> {
-            NetworkModule.retrofit(NetworkModule.clientBuilder().build(), "https://viacep.com.br/")
-                .create(CepApi::class.java)
-        }
-
         // Repositórios
         singleOf(::RemoteAuthRepository) bind AuthRepository::class
-        single { LocationService(androidContext(), get()) }
+        single { LocationService(androidContext()) }
         singleOf(::BookingSession)
 
         // ViewModels
@@ -92,6 +85,6 @@ object AppModule {
         viewModelOf(::SlotsViewModel)
         viewModelOf(::ReviewViewModel)
         viewModelOf(::AppointmentViewModel)
-        viewModel { CardViewModel(get(), get()) }
+        viewModel { CardViewModel(get()) }
     }
 }

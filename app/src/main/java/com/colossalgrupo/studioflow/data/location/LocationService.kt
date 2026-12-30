@@ -10,9 +10,6 @@ import android.location.LocationManager
 import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
-import com.colossalgrupo.studioflow.data.remote.CepApi
-import com.colossalgrupo.studioflow.data.remote.CepDto
-import com.colossalgrupo.studioflow.data.remote.address
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -27,7 +24,7 @@ data class UserPlace(val label: String, val latitude: Double, val longitude: Dou
  * Posição do cliente, busca de endereços e distâncias, com os recursos do próprio
  * aparelho. A posição do cliente não é enviada ao servidor do Studio Schedulle.
  */
-class LocationService(private val context: Context, private val cepApi: CepApi) {
+class LocationService(private val context: Context) {
 
     private companion object {
         const val FRESH_TIMEOUT_MS = 8_000L
@@ -70,22 +67,14 @@ class LocationService(private val context: Context, private val cepApi: CepApi) 
         save(place)
     }
 
-    suspend fun useTypedAddress(text: String): UserPlace? {
-        val cep = cepApi.address(text)
-        val label = cep?.area ?: text.trim()
-        return geocode(text, cep).firstOrNull()?.copy(label = label)?.also(::choose)
-    }
+    suspend fun useTypedAddress(text: String): UserPlace? =
+        search(text).firstOrNull()?.copy(label = text.trim())?.also(::choose)
 
     /** Endereços que combinam com o texto (rua, bairro, cidade ou CEP). */
-    suspend fun search(text: String): List<UserPlace> = geocode(text, cepApi.address(text))
-
-    /** O aparelho acha melhor a rua do que o número do CEP, então procura pelo endereço dele. */
-    private suspend fun geocode(text: String, cep: CepDto?): List<UserPlace> = withContext(Dispatchers.IO) {
+    suspend fun search(text: String): List<UserPlace> = withContext(Dispatchers.IO) {
         @Suppress("DEPRECATION")
-        fun find(query: String) =
-            runCatching { Geocoder(context, Locale("pt", "BR")).getFromLocationName(query, 5) }.getOrNull().orEmpty()
-        val found = cep?.let { find(it.line) }.orEmpty().ifEmpty { find(text) }
-        found
+        val found = runCatching { Geocoder(context, Locale("pt", "BR")).getFromLocationName(text, 5) }.getOrNull()
+        found.orEmpty()
             .filter { it.hasLatitude() && it.hasLongitude() }
             .map { UserPlace(it.getAddressLine(0) ?: text.trim(), it.latitude, it.longitude) }
             .distinctBy { it.label }

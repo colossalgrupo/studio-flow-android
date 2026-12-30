@@ -128,7 +128,7 @@ fun CardScreen(
         Text("Endereço e celular do titular", style = MaterialTheme.typography.titleSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AppField(
-                form.zip, { viewModel.onZipChange(digits(it, 8)) }, "CEP", Modifier.weight(1f),
+                form.zip, { form.zip = digits(it, 8) }, "CEP", Modifier.weight(1f),
                 keyboardType = KeyboardType.Number, placeholder = "00000-000", transformation = ZipMask
             )
             AppField(
@@ -136,7 +136,6 @@ fun CardScreen(
                 placeholder = "123"
             )
         }
-        viewModel.zipAddress?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Muted) }
         AppField(
             form.phone, { form.phone = digits(it, 11) }, "Celular com DDD",
             keyboardType = KeyboardType.Phone, icon = Icons.Outlined.Phone,
