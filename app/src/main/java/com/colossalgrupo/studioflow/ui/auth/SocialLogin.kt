@@ -1,6 +1,5 @@
 package com.colossalgrupo.studioflow.ui.auth
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -12,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import com.colossalgrupo.studioflow.domain.repository.AuthRepository
 import com.colossalgrupo.studioflow.ui.PRIVACY_URL
 import com.colossalgrupo.studioflow.ui.TERMS_URL
@@ -64,7 +62,7 @@ fun SocialLogin(onSignedIn: () -> Unit, viewModel: SocialLoginViewModel = koinVi
         TermsDialog(onAccept = viewModel::acceptTerms, onDismiss = viewModel::dismissTerms)
     }
 
-    SocialButtons(
+    GoogleButton(
         enabled = !viewModel.isLoading,
         loading = viewModel.isLoading,
         onGoogle = {
@@ -79,18 +77,10 @@ fun SocialLogin(onSignedIn: () -> Unit, viewModel: SocialLoginViewModel = koinVi
 @Composable
 private fun TermsDialog(onAccept: () -> Unit, onDismiss: () -> Unit) {
     var accepted by remember { mutableStateOf(false) }
-    val uriHandler = LocalUriHandler.current
-
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Antes de continuar") },
-        text = {
-            Column {
-                TermsCheckbox(accepted) { accepted = it }
-                TextButton(onClick = { uriHandler.openUri(TERMS_URL) }) { Text("Ler os Termos de Uso") }
-                TextButton(onClick = { uriHandler.openUri(PRIVACY_URL) }) { Text("Ler a Política de Privacidade") }
-            }
-        },
+        text = { TermsCheckbox(accepted) { accepted = it } },
         confirmButton = { TextButton(onClick = onAccept, enabled = accepted) { Text("Continuar") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
     )

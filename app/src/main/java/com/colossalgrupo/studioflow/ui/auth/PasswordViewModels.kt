@@ -20,6 +20,9 @@ class ForgotPasswordViewModel(
     }
 }
 
+fun hasLettersAndDigits(password: String): Boolean =
+    password.any(Char::isLetter) && password.any(Char::isDigit)
+
 class NewPasswordViewModel(
     private val authRepository: AuthRepository
 ) : FormViewModel() {
@@ -32,6 +35,7 @@ class NewPasswordViewModel(
 
     fun save(email: String, code: String, onSuccess: () -> Unit) {
         val error = passwordError(password, confirmation)
+            ?: if (hasLettersAndDigits(password)) null else "Use letras e números na senha."
         if (error != null) return showError(error)
         submit(action = { authRepository.resetPassword(email, code, password) }, onSuccess = onSuccess)
     }

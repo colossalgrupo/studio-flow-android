@@ -14,7 +14,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -39,9 +38,8 @@ fun SplashScreen(
         verticalArrangement = Arrangement.Center
     ) {
         Image(
-            painterResource(R.drawable.ic_logo_mark),
+            painterResource(R.drawable.ic_logo_mark_white),
             contentDescription = null,
-            colorFilter = ColorFilter.tint(Color.White),
             modifier = Modifier.size(140.dp)
         )
         Text("Studio Schedulle", style = MaterialTheme.typography.headlineMedium, color = Color.White)
