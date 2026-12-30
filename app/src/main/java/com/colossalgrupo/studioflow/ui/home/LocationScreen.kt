@@ -78,7 +78,7 @@ fun LocationScreen(onDone: () -> Unit, onBack: (() -> Unit)?, viewModel: Locatio
                 color = Muted,
                 textAlign = TextAlign.Center
             )
-            if (typing) AppField(typed, { typed = it }, "Bairro ou CEP", placeholder = "Ex.: Pinheiros, São Paulo")
+            if (typing) AppField(typed, { typed = it }, "Rua, bairro ou cidade", placeholder = "Ex.: Pinheiros, São Paulo")
             ErrorText(viewModel.error)
             Text(
                 "Posição dos estabelecimentos: © colaboradores do OpenStreetMap.",
@@ -93,7 +93,7 @@ fun LocationScreen(onDone: () -> Unit, onBack: (() -> Unit)?, viewModel: Locatio
                 permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
             }
             AppButton(
-                if (typing) "Buscar este endereço" else "Digitar CEP ou bairro",
+                if (typing) "Buscar este endereço" else "Digitar rua, bairro ou cidade",
                 kind = ButtonKind.SECONDARY,
                 enabled = !viewModel.isLoading && (!typing || typed.isNotBlank())
             ) {
