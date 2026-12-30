@@ -9,12 +9,15 @@ import com.colossalgrupo.studioflow.BuildConfig
 import com.colossalgrupo.studioflow.data.remote.ApiException
 import com.colossalgrupo.studioflow.data.remote.BookingApi
 import com.colossalgrupo.studioflow.data.remote.CardCipher
+import com.colossalgrupo.studioflow.data.remote.CepApi
+import com.colossalgrupo.studioflow.data.remote.address
 import com.colossalgrupo.studioflow.data.remote.apiCall
 import com.colossalgrupo.studioflow.data.remote.dto.AppointmentDto
 import com.colossalgrupo.studioflow.data.remote.dto.CardDto
 import com.colossalgrupo.studioflow.data.remote.dto.PayDto
 import com.colossalgrupo.studioflow.data.remote.dto.SavedCardDto
 import java.time.YearMonth
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private const val DECLINED = 422
@@ -48,6 +51,7 @@ class CardForm {
 /** Pagamento com cartão dentro do app. */
 class CardViewModel(
     private val api: BookingApi,
+    private val cepApi: CepApi,
     private val builtInKey: String = BuildConfig.CARD_PUBLIC_KEY
 ) : ViewModel() {
     val form = CardForm()
@@ -61,6 +65,19 @@ class CardViewModel(
         private set
     var declined by mutableStateOf<String?>(null)
         private set
+
+    /** Endereço do CEP digitado, para o cliente conferir. */
+    var zipAddress by mutableStateOf<String?>(null)
+        private set
+    private var zipJob: Job? = null
+
+    fun onZipChange(zip: String) {
+        if (zip == form.zip) return
+        form.zip = zip
+        zipJob?.cancel()
+        zipAddress = null
+        zipJob = viewModelScope.launch { zipAddress = cepApi.address(zip)?.line }
+    }
 
     fun load(id: String) {
         viewModelScope.launch {
