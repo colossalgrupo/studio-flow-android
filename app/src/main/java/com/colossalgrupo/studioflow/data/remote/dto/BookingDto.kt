@@ -71,7 +71,35 @@ data class NewAppointmentDto(val profissionalId: String, val servicoId: String, 
 data class RescheduleDto(val dataHora: String)
 
 @Serializable
-data class PayDto(val metodo: String, val cpf: String? = null)
+data class PayDto(
+    val metodo: String,
+    val cpf: String? = null,
+    val cartaoCifrado: String? = null,
+    val usarCartaoSalvo: Boolean = false
+)
+
+/** Dados digitados no app. Só saem cifrados (ver CardCipher) e não ficam no aparelho. */
+@Serializable
+class CardDto(
+    val nome: String,
+    val numero: String,
+    val mesValidade: Int,
+    val anoValidade: Int,
+    val cvv: String,
+    val cep: String,
+    val numeroEndereco: String,
+    val telefone: String,
+    val salvar: Boolean
+) {
+    override fun toString() = "CardDto(oculto)"
+}
+
+@Serializable
+data class CardKeyDto(val chave: String)
+
+/** O cartão guardado no servidor; campos nulos quando não há. */
+@Serializable
+data class SavedCardDto(val final4: String? = null, val bandeira: String? = null)
 
 @Serializable
 data class PaymentDto(

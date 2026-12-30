@@ -1,13 +1,16 @@
 package com.colossalgrupo.studioflow.data.remote
 
 import com.colossalgrupo.studioflow.data.remote.dto.AppointmentDto
+import com.colossalgrupo.studioflow.data.remote.dto.CardKeyDto
 import com.colossalgrupo.studioflow.data.remote.dto.NewAppointmentDto
 import com.colossalgrupo.studioflow.data.remote.dto.PayDto
 import com.colossalgrupo.studioflow.data.remote.dto.PlaceDetailDto
 import com.colossalgrupo.studioflow.data.remote.dto.PlaceDto
 import com.colossalgrupo.studioflow.data.remote.dto.RescheduleDto
+import com.colossalgrupo.studioflow.data.remote.dto.SavedCardDto
 import com.colossalgrupo.studioflow.data.remote.dto.SlotDto
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
@@ -45,4 +48,13 @@ interface BookingApi {
 
     @POST("api/app/agendamentos/{id}/pagamento")
     suspend fun pay(@Path("id") id: String, @Body request: PayDto): AppointmentDto
+
+    @GET("api/app/cartao/chave")
+    suspend fun cardKey(): CardKeyDto
+
+    @GET("api/app/cartao")
+    suspend fun savedCard(): SavedCardDto
+
+    @DELETE("api/app/cartao")
+    suspend fun forgetCard(): retrofit2.Response<Unit>
 }

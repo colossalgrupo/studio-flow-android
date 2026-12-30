@@ -55,11 +55,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -74,6 +70,7 @@ import com.colossalgrupo.studioflow.ui.components.ButtonKind
 import com.colossalgrupo.studioflow.ui.components.IconTile
 import com.colossalgrupo.studioflow.ui.components.LineItem
 import com.colossalgrupo.studioflow.ui.components.Loading
+import com.colossalgrupo.studioflow.ui.components.Mask
 import com.colossalgrupo.studioflow.ui.components.ResultScreen
 import com.colossalgrupo.studioflow.ui.components.day
 import com.colossalgrupo.studioflow.ui.components.dayAndTime
@@ -93,9 +90,10 @@ import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 @Composable
-private fun Total(appointment: AppointmentDto) {
+internal fun Total(appointment: AppointmentDto) {
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(BrandGradient).padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -153,16 +151,30 @@ fun PaymentScreen(
     id: String,
     onBack: () -> Unit,
     onStarted: () -> Unit,
+    onCard: (saved: Boolean) -> Unit,
     onChooseAgain: (String) -> Unit,
     preferred: String? = null,
-    viewModel: AppointmentViewModel = koinViewModel()
+    viewModel: AppointmentViewModel = koinViewModel(),
+    cards: CardViewModel = koinViewModel(),
+    session: BookingSession = koinInject()
 ) {
-    LaunchedEffect(id) { viewModel.load(id) }
+    LaunchedEffect(id) {
+        viewModel.load(id)
+        cards.load(id)
+    }
     val appointment = viewModel.appointment
+    val saved = cards.savedCard
     var method by rememberSaveable { mutableStateOf("PIX") }
     LaunchedEffect(preferred) { preferred?.let { method = it } }
-    var cpf by rememberSaveable { mutableStateOf("") }
-    val pending = appointment?.pagamento?.takeIf { it.status == "PENDENTE" }
+    var cpf by rememberSaveable { mutableStateOf(session.cpf) }
+    // Um Pix em aberto é retomado; um cartão em aberto pode ser pago de novo aqui.
+    val pending = appointment?.pagamento?.takeIf { it.status == "PENDENTE" && it.metodo == "PIX" }
+    val cardOnly = appointment?.pagamento?.let { it.status == "PENDENTE" && it.metodo == "CARTAO" } == true
+    val chosen = when {
+        cardOnly && method == "PIX" -> "CARTAO"
+        method == "SALVO" && saved == null -> "CARTAO"
+        else -> method
+    }
 
     if (appointment?.status == "CANCELADO") {
         ReservationExpired(appointment.pagamento?.metodo == "PIX") { onChooseAgain(appointment.estabelecimentoId) }
@@ -178,20 +190,16 @@ fun PaymentScreen(
                 AppButton("Continuar o pagamento", onClick = onStarted)
             } else {
                 AppButton(
-                    if (method == "PIX") "Pagar com Pix" else "Pagar com cartão",
-                    icon = if (method == "PIX") Icons.Outlined.Pix else Icons.Outlined.CreditCard,
+                    if (chosen == "PIX") "Pagar com Pix" else "Continuar com o cartão",
+                    icon = if (chosen == "PIX") Icons.Outlined.Pix else Icons.Outlined.CreditCard,
                     enabled = appointment != null && cpf.length == 11,
                     loading = viewModel.isLoading
-                ) { viewModel.pay(id, method, cpf) { onStarted() } }
+                ) {
+                    session.cpf = cpf
+                    if (chosen == "PIX") viewModel.pay(id, "PIX", cpf) { onStarted() } else onCard(chosen == "SALVO")
+                }
             }
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Outlined.VerifiedUser, contentDescription = null, tint = Green, modifier = Modifier.size(14.dp))
-                Text("Pagamento protegido", style = MaterialTheme.typography.bodySmall, color = Muted)
-            }
+            SecurePayment()
         }
     ) {
         if (appointment == null) {
@@ -202,11 +210,12 @@ fun PaymentScreen(
         appointment.reservadoAte?.let { Countdown(it) }
         if (pending != null) return@AppScreen
         Text("Como quer pagar?", style = MaterialTheme.typography.titleMedium)
-        listOf(
-            Triple("PIX", "Pix", "Aprovação na hora"),
-            Triple("CARTAO", "Cartão de crédito", "Na página segura da Asaas")
+        listOfNotNull(
+            Triple("PIX", "Pix", "Aprovação na hora").takeUnless { cardOnly },
+            Triple("CARTAO", "Cartão de crédito", "Visa, Mastercard, Elo"),
+            saved?.let { Triple("SALVO", "Cartão final ${it.final4}", "Salvo nesta conta") }
         ).forEach { (value, label, detail) ->
-            val on = method == value
+            val on = chosen == value
             AppCard(
                 modifier = Modifier.border(2.dp, if (on) Green else Color.Transparent, RoundedCornerShape(22.dp)),
                 onClick = { method = value }
@@ -239,26 +248,26 @@ fun PaymentScreen(
 
 private val PixTeal = Color(0xFF1F9C8F)
 private val PixSoft = Color(0xFFDFF5F3)
+private val CpfMask = Mask("###.###.###-##")
 
-/** Mostra os 11 dígitos como 000.000.000-00, sem mudar o que é guardado. */
-private val CpfMask = VisualTransformation { text ->
-    val masked = buildString {
-        text.forEachIndexed { index, digit ->
-            if (index == 3 || index == 6) append('.')
-            if (index == 9) append('-')
-            append(digit)
-        }
+@Composable
+internal fun SecurePayment() {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Outlined.VerifiedUser, contentDescription = null, tint = Green, modifier = Modifier.size(14.dp))
+        Text("Pagamento protegido", style = MaterialTheme.typography.bodySmall, color = Muted)
     }
-    TransformedText(
-        AnnotatedString(masked),
-        object : OffsetMapping {
-            override fun originalToTransformed(offset: Int) =
-                (offset + listOf(3, 6, 9).count { offset > it }).coerceAtMost(masked.length)
+}
 
-            override fun transformedToOriginal(offset: Int) =
-                (offset - listOf(3, 7, 11).count { offset > it }).coerceIn(0, text.length)
-        }
-    )
+@Composable
+internal fun PaymentDeclined(message: String, onOtherCard: () -> Unit, onPix: () -> Unit) {
+    ResultScreen(Icons.Outlined.Close, "Pagamento não aprovado", message, Danger, DangerSoft) {
+        AppButton("Tentar outro cartão", onClick = onOtherCard)
+        AppButton("Pagar com Pix", kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Pix, onClick = onPix)
+    }
 }
 
 /** Espera a confirmação: mostra o Pix ou acompanha a página do cartão. */
@@ -287,28 +296,22 @@ fun PaymentWaitScreen(
     }
 
     if (payment?.status == "RECUSADO") {
-        ResultScreen(
-            Icons.Outlined.Close,
-            "Pagamento não aprovado",
-            "O pagamento foi recusado e nada foi cobrado." +
-                if (appointment.reservadoAte != null) " O horário ainda está reservado por alguns minutos." else "",
-            Danger,
-            DangerSoft
-        ) {
-            if (pix) {
+        val message = "O pagamento foi recusado e nada foi cobrado." +
+            if (appointment.reservadoAte != null) " O horário ainda está reservado por alguns minutos." else ""
+        if (pix) {
+            ResultScreen(Icons.Outlined.Close, "Pagamento não aprovado", message, Danger, DangerSoft) {
                 AppButton("Tentar de novo") { onRetry("PIX") }
                 AppButton("Voltar", kind = ButtonKind.TEXT, onClick = onBack)
-            } else {
-                AppButton("Tentar outro cartão") { onRetry("CARTAO") }
-                AppButton("Pagar com Pix", kind = ButtonKind.SECONDARY, icon = Icons.Outlined.Pix) { onRetry("PIX") }
             }
+        } else {
+            PaymentDeclined(message, onOtherCard = { onRetry("CARTAO") }, onPix = { onRetry("PIX") })
         }
         return
     }
 
     if (appointment != null && !pix) {
-        CardWait(payment?.urlPagamento, onBack) { url ->
-            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        ProcessingPayment("Se o banco pedir uma análise, pode levar alguns minutos. O horário aparece na Agenda quando confirmar.") {
+            AppButton("Voltar", kind = ButtonKind.TEXT, onClick = onBack)
         }
         return
     }
@@ -386,29 +389,17 @@ private fun Modifier.dashedBorder(): Modifier = drawBehind {
 }
 
 @Composable
-private fun CardWait(url: String?, onBack: () -> Unit, onOpen: (String) -> Unit) {
-    ResultScreenFrame {
-        CircularProgressIndicator(Modifier.size(110.dp), color = Green, trackColor = GreenSoft, strokeWidth = 10.dp)
-        Text("Confirmando seu pagamento", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Text(
-            "Termine na página segura do cartão. Esta tela atualiza sozinha.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = Muted,
-            textAlign = TextAlign.Center
-        )
-        if (url != null) AppButton("Abrir página de pagamento") { onOpen(url) }
-        AppButton("Voltar", kind = ButtonKind.TEXT, onClick = onBack)
-    }
-}
-
-@Composable
-private fun ResultScreenFrame(content: @Composable ColumnScope.() -> Unit) {
+internal fun ProcessingPayment(message: String, actions: @Composable ColumnScope.() -> Unit = {}) {
     Column(
         modifier = Modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        content = content
-    )
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+    ) {
+        CircularProgressIndicator(Modifier.size(110.dp), color = Green, trackColor = GreenSoft, strokeWidth = 10.dp)
+        Text("Confirmando seu pagamento", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(message, style = MaterialTheme.typography.bodyLarge, color = Muted, textAlign = TextAlign.Center)
+        actions()
+    }
 }
 
 @Composable
