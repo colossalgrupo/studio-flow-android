@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Studio Schedule"
 include(":app")
+include(":pro")

@@ -132,3 +132,24 @@ suba no Play Console, em Teste interno.
 
 - Avaliações, favoritos, fotos reais e lembretes no aparelho.
 - Testar o pagamento no sandbox antes de ligar no servidor.
+
+## App do profissional (`pro/`)
+
+Segundo app do repositório, para o profissional cadastrado pelo dono no painel
+(applicationId `com.colossalgrupo.studioflow.pro`). Usa os mesmos ambientes
+(`hml`/`prod`) e a mesma URL do app do cliente, com um verde próprio
+(`#0B6E66`). O acesso é separado do app do cliente: `/api/auth/pro` e
+`/api/pro`.
+
+- Primeiro acesso: e-mail e código do convite, depois a senha.
+- Depois: login com e-mail e senha, recuperação por código.
+- Abas Agenda, Horários e Ganhos ainda sem conteúdo; Perfil pronto.
+
+Os componentes visuais e a sessão foram copiados do app do cliente e adaptados,
+para não mexer no app já publicado.
+
+```
+./gradlew :pro:testProdDebugUnitTest :pro:assembleProdDebug
+```
+
+Ainda não há publicação no Play: a pipeline de release envia só o `:app`.

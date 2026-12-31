@@ -46,7 +46,7 @@ jobs:
           UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
           UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
           UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
-        run: ./gradlew bundleProdRelease -PversionCode=${{ github.run_number }} --no-daemon
+        run: ./gradlew :app:bundleProdRelease -PversionCode=${{ github.run_number }} --no-daemon
       - name: Apagar a chave
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks"
