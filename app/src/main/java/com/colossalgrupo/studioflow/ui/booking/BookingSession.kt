@@ -14,6 +14,9 @@ class BookingSession {
     var professional: ProfessionalDto? = null
     var slot: SlotDto? = null
 
+    /** CPF do pagador, só em memória, entre a escolha do método e o cartão. */
+    var cpf: String = ""
+
     fun start(detail: PlaceDetailDto) {
         place = detail
         service = null

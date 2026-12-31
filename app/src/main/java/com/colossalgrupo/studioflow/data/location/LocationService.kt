@@ -70,7 +70,7 @@ class LocationService(private val context: Context) {
     suspend fun useTypedAddress(text: String): UserPlace? =
         search(text).firstOrNull()?.copy(label = text.trim())?.also(::choose)
 
-    /** Endereços que combinam com o texto (rua, bairro, cidade ou CEP). */
+    /** Endereços que combinam com o texto (rua, bairro ou cidade). */
     suspend fun search(text: String): List<UserPlace> = withContext(Dispatchers.IO) {
         @Suppress("DEPRECATION")
         val found = runCatching { Geocoder(context, Locale("pt", "BR")).getFromLocationName(text, 5) }.getOrNull()

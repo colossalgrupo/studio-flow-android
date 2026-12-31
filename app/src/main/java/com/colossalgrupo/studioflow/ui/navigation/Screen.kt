@@ -30,6 +30,14 @@ sealed class Screen(val route: String) {
     data object Payment : Screen("payment/{id}") {
         fun route(id: String) = "payment/$id"
     }
+    data object Card : Screen("card/{id}") {
+        fun route(id: String) = "card/$id"
+    }
+
+    data object SavedCard : Screen("saved_card/{id}") {
+        fun route(id: String) = "saved_card/$id"
+    }
+
     data object PaymentWait : Screen("payment_wait/{id}") {
         fun route(id: String) = "payment_wait/$id"
     }

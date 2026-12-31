@@ -35,11 +35,15 @@ android {
             versionNameSuffix = "-hml"
             val apiUrl = providers.gradleProperty("apiBaseUrlHml").get()
             buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
+            val cardKey = providers.gradleProperty("cardPublicKeyHml").getOrElse("")
+            buildConfigField("String", "CARD_PUBLIC_KEY", "\"$cardKey\"")
         }
         create("prod") {
             dimension = "ambiente"
             val apiUrl = providers.gradleProperty("apiBaseUrlProd").get()
             buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
+            val cardKey = providers.gradleProperty("cardPublicKeyProd").getOrElse("")
+            buildConfigField("String", "CARD_PUBLIC_KEY", "\"$cardKey\"")
         }
     }
 

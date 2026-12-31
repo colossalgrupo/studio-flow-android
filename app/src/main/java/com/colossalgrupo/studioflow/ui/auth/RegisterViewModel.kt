@@ -12,15 +12,14 @@ class RegisterViewModel(
     var name by mutableStateOf("")
     var email by mutableStateOf("")
     var password by mutableStateOf("")
-    var confirmation by mutableStateOf("")
     var acceptedTerms by mutableStateOf(false)
 
     val canSubmit: Boolean
         get() = name.isNotBlank() && email.isNotBlank() && password.isNotEmpty() &&
-            confirmation.isNotEmpty() && acceptedTerms && !isLoading
+            acceptedTerms && !isLoading
 
     fun register(onSuccess: (String) -> Unit) {
-        val error = passwordError(password, confirmation)
+        val error = passwordError(password, password)
         if (error != null) return showError(error)
         val typed = email.trim()
         submit(

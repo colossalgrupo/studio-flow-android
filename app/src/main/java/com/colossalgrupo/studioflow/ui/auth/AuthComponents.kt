@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -33,54 +34,61 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import com.colossalgrupo.studioflow.R
+import com.colossalgrupo.studioflow.ui.PRIVACY_URL
+import com.colossalgrupo.studioflow.ui.TERMS_URL
 import com.colossalgrupo.studioflow.ui.components.AppButton
 import com.colossalgrupo.studioflow.ui.components.AppField
+import com.colossalgrupo.studioflow.ui.components.AppScreen
 import com.colossalgrupo.studioflow.ui.components.TopBar
 import com.colossalgrupo.studioflow.ui.theme.Background
 import com.colossalgrupo.studioflow.ui.theme.BrandGradient
+import com.colossalgrupo.studioflow.ui.theme.Green
 import com.colossalgrupo.studioflow.ui.theme.GreenOnDark
 import com.colossalgrupo.studioflow.ui.theme.Line
 import com.colossalgrupo.studioflow.ui.theme.Muted
 
-/** Tela de formulário rolável, com botão de voltar opcional. */
+/** Tela de formulário com título, botão de voltar e rodapé opcional. */
 @Composable
 fun AuthScaffold(
     title: String,
     onBack: (() -> Unit)? = null,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) = AppScreen(title, onBack, footer, content)
+
+/** Tela de entrada, com o cabeçalho verde da marca. [bottom] fica encostado no fim da tela. */
+@Composable
+fun BrandScaffold(
+    title: String,
+    subtitle: String,
+    bottom: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(Modifier.fillMaxSize().imePadding()) {
-        TopBar(title, onBack)
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            content = content
-        )
-    }
-}
-
-/** Tela de entrada, com o cabeçalho verde da marca. */
-@Composable
-fun BrandScaffold(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().background(BrandGradient).imePadding()) {
         Column(
-            modifier = Modifier.statusBarsPadding().padding(24.dp),
+            modifier = Modifier.statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.padding(bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Image(
-                    painterResource(R.drawable.ic_logo_mark),
+                    painterResource(R.drawable.ic_logo_mark_white),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(Color.White),
                     modifier = Modifier.size(34.dp)
                 )
                 Text("Studio Schedulle", style = MaterialTheme.typography.titleSmall, color = Color.White)
@@ -88,18 +96,26 @@ fun BrandScaffold(title: String, subtitle: String, content: @Composable ColumnSc
             Text(title, style = MaterialTheme.typography.headlineMedium, color = Color.White)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = GreenOnDark)
         }
-        Column(
-            modifier = Modifier
+        BoxWithConstraints(
+            Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                 .background(Background)
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            content = content
-        )
+        ) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .fillMaxWidth()
+                    .heightIn(min = maxHeight)
+                    .navigationBarsPadding()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+                bottom()
+            }
+        }
     }
 }
 
@@ -109,8 +125,18 @@ fun AuthField(
     onValueChange: (String) -> Unit,
     label: String,
     enabled: Boolean,
+    icon: ImageVector,
+    placeholder: String,
     keyboardType: KeyboardType = KeyboardType.Text
-) = AppField(value, onValueChange, label, enabled = enabled, keyboardType = keyboardType)
+) = AppField(
+    value,
+    onValueChange,
+    label,
+    enabled = enabled,
+    keyboardType = keyboardType,
+    icon = icon,
+    placeholder = placeholder
+)
 
 @Composable
 fun ErrorText(message: String?) {
@@ -126,22 +152,28 @@ fun PrimaryButton(text: String, enabled: Boolean, loading: Boolean = false, onCl
 
 @Composable
 fun TermsCheckbox(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val link = TextLinkStyles(SpanStyle(color = Green, textDecoration = TextDecoration.Underline))
+    val text = buildAnnotatedString {
+        append("Tenho 18 anos ou mais e aceito os ")
+        withLink(LinkAnnotation.Url(TERMS_URL, link)) { append("Termos") }
+        append(" e a ")
+        withLink(LinkAnnotation.Url(PRIVACY_URL, link)) { append("Privacidade") }
+        append(".")
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Checkbox)
     ) {
         Checkbox(checked = checked, onCheckedChange = null)
-        Text(
-            "Tenho 18 anos ou mais e aceito os Termos de Uso e a Política de Privacidade",
-            Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp)
-        )
+        Text(text, Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodySmall, color = Muted)
     }
 }
 
 @Composable
-fun SocialButtons(enabled: Boolean, loading: Boolean, onGoogle: () -> Unit) {
+fun GoogleButton(enabled: Boolean, loading: Boolean, onGoogle: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Row(
         modifier = Modifier
@@ -159,12 +191,16 @@ fun SocialButtons(enabled: Boolean, loading: Boolean, onGoogle: () -> Unit) {
         } else {
             Image(painterResource(R.drawable.ic_google), contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(12.dp))
-            Text("Continuar com o Google", style = MaterialTheme.typography.labelLarge)
+            Text("Continuar com Google", style = MaterialTheme.typography.labelLarge)
         }
     }
+}
+
+@Composable
+fun OrDivider(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         HorizontalDivider(Modifier.weight(1f), color = Line)
-        Text("ou", Modifier.padding(horizontal = 12.dp), color = Muted)
+        Text(text, Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall, color = Muted)
         HorizontalDivider(Modifier.weight(1f), color = Line)
     }
 }

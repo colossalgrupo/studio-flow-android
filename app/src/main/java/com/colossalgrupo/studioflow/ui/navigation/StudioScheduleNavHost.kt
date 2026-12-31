@@ -1,41 +1,45 @@
 package com.colossalgrupo.studioflow.ui.navigation
 
-import com.colossalgrupo.studioflow.data.location.LocationService
-import com.colossalgrupo.studioflow.ui.appointments.DetailScreen
-import com.colossalgrupo.studioflow.ui.booking.AppointmentViewModel
-import com.colossalgrupo.studioflow.ui.booking.BookingSession
-import com.colossalgrupo.studioflow.ui.booking.DateTimeScreen
-import com.colossalgrupo.studioflow.ui.booking.PaymentScreen
-import com.colossalgrupo.studioflow.ui.booking.PaymentWaitScreen
-import com.colossalgrupo.studioflow.ui.booking.PlaceScreen
-import com.colossalgrupo.studioflow.ui.booking.ProfessionalScreen
-import com.colossalgrupo.studioflow.ui.booking.ReviewScreen
-import com.colossalgrupo.studioflow.ui.booking.ServiceScreen
-import com.colossalgrupo.studioflow.ui.booking.SuccessScreen
-import com.colossalgrupo.studioflow.ui.components.AppButton
-import com.colossalgrupo.studioflow.ui.components.ResultScreen
-import com.colossalgrupo.studioflow.ui.home.HomeScreen
-import com.colossalgrupo.studioflow.ui.home.LocationScreen
-import com.colossalgrupo.studioflow.ui.onboarding.OnboardingScreen
-import org.koin.androidx.compose.koinViewModel
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.colossalgrupo.studioflow.data.location.LocationService
 import com.colossalgrupo.studioflow.data.remote.SessionEvents
+import com.colossalgrupo.studioflow.data.remote.dto.AppointmentDto
 import com.colossalgrupo.studioflow.domain.repository.SessionState
+import com.colossalgrupo.studioflow.ui.appointments.DetailScreen
 import com.colossalgrupo.studioflow.ui.auth.CodePurpose
 import com.colossalgrupo.studioflow.ui.auth.CodeScreen
 import com.colossalgrupo.studioflow.ui.auth.ForgotPasswordScreen
 import com.colossalgrupo.studioflow.ui.auth.LoginScreen
 import com.colossalgrupo.studioflow.ui.auth.NewPasswordScreen
 import com.colossalgrupo.studioflow.ui.auth.RegisterScreen
+import com.colossalgrupo.studioflow.ui.booking.AppointmentViewModel
+import com.colossalgrupo.studioflow.ui.booking.BookingSession
+import com.colossalgrupo.studioflow.ui.booking.CardScreen
+import com.colossalgrupo.studioflow.ui.booking.DateTimeScreen
+import com.colossalgrupo.studioflow.ui.booking.PaymentScreen
+import com.colossalgrupo.studioflow.ui.booking.PaymentWaitScreen
+import com.colossalgrupo.studioflow.ui.booking.PlaceScreen
+import com.colossalgrupo.studioflow.ui.booking.ProfessionalScreen
+import com.colossalgrupo.studioflow.ui.booking.ReviewScreen
+import com.colossalgrupo.studioflow.ui.booking.SavedCardScreen
+import com.colossalgrupo.studioflow.ui.booking.ServiceScreen
+import com.colossalgrupo.studioflow.ui.booking.SuccessScreen
+import com.colossalgrupo.studioflow.ui.components.AppButton
+import com.colossalgrupo.studioflow.ui.components.ResultScreen
+import com.colossalgrupo.studioflow.ui.components.money
+import com.colossalgrupo.studioflow.ui.home.HomeScreen
+import com.colossalgrupo.studioflow.ui.home.LocationScreen
+import com.colossalgrupo.studioflow.ui.onboarding.OnboardingScreen
 import com.colossalgrupo.studioflow.ui.splash.SplashScreen
+import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
 @Composable
@@ -48,6 +52,28 @@ fun StudioScheduleNavHost(
     /** Vai para um destino e descarta tudo o que estava na pilha. */
     fun restartAt(route: String) {
         navController.navigate(route) { popUpTo(navController.graph.id) { inclusive = true } }
+    }
+
+    /** Reserva perdida: volta para a página do local para escolher outro horário. */
+    fun chooseAgain(placeId: String) {
+        navController.popBackStack(Screen.Home.route, inclusive = false)
+        navController.navigate(Screen.Place.route(placeId))
+    }
+
+    /** Cartão aceito: aprovado vai para o sucesso; em análise, para a espera. */
+    fun afterCard(appointment: AppointmentDto) {
+        if (appointment.pagamento?.status == "APROVADO") {
+            navController.popBackStack(Screen.Home.route, inclusive = false)
+            navController.navigate(Screen.Success.route(appointment.id))
+        } else {
+            navController.popBackStack()
+            navController.navigate(Screen.PaymentWait.route(appointment.id))
+        }
+    }
+
+    fun backToPix(id: String) {
+        navController.popBackStack(Screen.Payment.route, inclusive = false)
+        navController.currentBackStackEntry?.savedStateHandle?.set("method", "PIX")
     }
 
     LaunchedEffect(Unit) {
@@ -105,8 +131,13 @@ fun StudioScheduleNavHost(
         }
 
         composable(Screen.Activated.route) {
-            ResultScreen(icon = Icons.Outlined.Check, title = "Conta ativada", message = "Seu e-mail foi confirmado. Agora é só escolher onde agendar.") {
-                AppButton("Começar") { restartAt(Screen.Home.route) }
+            ResultScreen(
+                icon = Icons.Outlined.Check,
+                title = "Conta ativada!",
+                message = "Agora é só escolher onde e quando quer ser atendido.",
+                success = true
+            ) {
+                AppButton("Encontrar horários") { restartAt(Screen.Home.route) }
             }
         }
 
@@ -127,13 +158,18 @@ fun StudioScheduleNavHost(
         }
 
         composable(Screen.PasswordChanged.route) {
-            ResultScreen(icon = Icons.Outlined.Check, title = "Senha alterada", message = "Entre com a sua nova senha.") {
+            ResultScreen(
+                icon = Icons.Outlined.Check,
+                title = "Senha alterada",
+                message = "Use a nova senha para entrar na sua conta.",
+                success = true
+            ) {
                 AppButton("Ir para o login") { restartAt(Screen.Login.route) }
             }
         }
 
         composable(Screen.SessionExpired.route) {
-            ResultScreen(icon = Icons.Outlined.Lock, title = "Sua sessão expirou", message = "Por segurança, entre de novo para continuar.") {
+            ResultScreen(icon = Icons.Outlined.Lock, title = "Sua sessão expirou", message = "Por segurança, entre novamente para continuar de onde parou.") {
                 AppButton("Entrar novamente") { restartAt(Screen.Login.route) }
             }
         }
@@ -186,6 +222,7 @@ fun StudioScheduleNavHost(
                 professionalId = booking.professional?.id,
                 step = true,
                 actionText = "Continuar",
+                price = booking.service?.let { money(it.preco) },
                 onBack = { navController.popBackStack() },
                 onChosen = { navController.navigate(Screen.Review.route) }
             )
@@ -207,7 +244,37 @@ fun StudioScheduleNavHost(
             PaymentScreen(
                 id = id,
                 onBack = { navController.popBackStack() },
-                onStarted = { navController.navigate(Screen.PaymentWait.route(id)) }
+                onStarted = { navController.navigate(Screen.PaymentWait.route(id)) },
+                onCard = { saved ->
+                    entry.savedStateHandle.remove<String>("method")
+                    navController.navigate(if (saved) Screen.SavedCard.route(id) else Screen.Card.route(id))
+                },
+                onChooseAgain = ::chooseAgain,
+                preferred = entry.savedStateHandle.get<String>("method")
+            )
+        }
+
+        composable(Screen.Card.route) { entry ->
+            val id = entry.arguments?.getString("id").orEmpty()
+            CardScreen(
+                id = id,
+                onBack = { navController.popBackStack() },
+                onPaid = { afterCard(it) },
+                onPix = { backToPix(id) }
+            )
+        }
+
+        composable(Screen.SavedCard.route) { entry ->
+            val id = entry.arguments?.getString("id").orEmpty()
+            SavedCardScreen(
+                id = id,
+                onBack = { navController.popBackStack() },
+                onPaid = { afterCard(it) },
+                onPix = { backToPix(id) },
+                onOtherCard = {
+                    navController.popBackStack()
+                    navController.navigate(Screen.Card.route(id))
+                }
             )
         }
 
@@ -220,7 +287,11 @@ fun StudioScheduleNavHost(
                     navController.popBackStack(Screen.Home.route, inclusive = false)
                     navController.navigate(Screen.Success.route(id))
                 },
-                onRetry = { navController.popBackStack() }
+                onRetry = { method ->
+                    navController.previousBackStackEntry?.savedStateHandle?.set("method", method)
+                    navController.popBackStack()
+                },
+                onChooseAgain = ::chooseAgain
             )
         }
 

@@ -44,8 +44,13 @@ data class PlaceDetailDto(
     val servicos: List<ServiceDto>,
     val profissionais: List<ProfessionalDto>,
     val pagamentoOnline: Boolean = false,
-    val politicaCancelamento: CancellationPolicyDto? = null
+    val politicaCancelamento: CancellationPolicyDto? = null,
+    val funcionamento: List<OpeningDto> = emptyList()
 )
+
+/** Um período de funcionamento; horas no formato "09:00:00". */
+@Serializable
+data class OpeningDto(val diaSemana: String, val horaInicio: String, val horaFim: String)
 
 /** Percentual devolvido conforme a antecedência do cancelamento. */
 @Serializable
@@ -66,7 +71,35 @@ data class NewAppointmentDto(val profissionalId: String, val servicoId: String, 
 data class RescheduleDto(val dataHora: String)
 
 @Serializable
-data class PayDto(val metodo: String, val cpf: String? = null)
+data class PayDto(
+    val metodo: String,
+    val cpf: String? = null,
+    val cartaoCifrado: String? = null,
+    val usarCartaoSalvo: Boolean = false
+)
+
+/** Dados digitados no app. Só saem cifrados (ver CardCipher) e não ficam no aparelho. */
+@Serializable
+class CardDto(
+    val nome: String,
+    val numero: String,
+    val mesValidade: Int,
+    val anoValidade: Int,
+    val cvv: String,
+    val cep: String,
+    val numeroEndereco: String,
+    val telefone: String,
+    val salvar: Boolean
+) {
+    override fun toString() = "CardDto(oculto)"
+}
+
+@Serializable
+data class CardKeyDto(val chave: String)
+
+/** O cartão guardado no servidor; campos nulos quando não há. */
+@Serializable
+data class SavedCardDto(val final4: String? = null, val bandeira: String? = null)
 
 @Serializable
 data class PaymentDto(
@@ -96,6 +129,8 @@ data class AppointmentDto(
     val pagamento: PaymentDto? = null,
     val pagamentoOnline: Boolean = false,
     val reembolsoSeCancelar: RefundDto? = null,
+    /** Telefone do estabelecimento, se ele informou um. */
+    val telefone: String? = null,
     /** Só em reserva ainda não paga: instante (ISO) até quando o horário fica guardado. */
     val reservadoAte: String? = null
 )
