@@ -34,12 +34,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.colossalgrupo.studioflow.R
 import com.colossalgrupo.studioflow.data.remote.dto.AppointmentDto
 import com.colossalgrupo.studioflow.ui.auth.ErrorText
@@ -245,7 +245,15 @@ private fun CardPreview(form: CardForm) {
             Image(painterResource(R.drawable.ic_logo_mark_white), contentDescription = null, modifier = Modifier.size(36.dp))
         }
         val last = if (form.number.length >= 13) form.number.takeLast(4) else "0000"
-        Text("•••• •••• •••• $last", color = Color.White, fontSize = 20.sp, letterSpacing = 3.sp, style = MaterialTheme.typography.titleMedium)
+        // É o desenho de um cartão: o número tem tamanho fixo para caber sempre em uma linha.
+        val numberSize = with(LocalDensity.current) { 16.dp.toSp() }
+        Text(
+            "•••• •••• •••• $last",
+            color = Color.White,
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = numberSize, letterSpacing = numberSize * .1f),
+            maxLines = 1,
+            softWrap = false
+        )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 form.name.trim().uppercase().ifBlank { "NOME NO CARTÃO" },

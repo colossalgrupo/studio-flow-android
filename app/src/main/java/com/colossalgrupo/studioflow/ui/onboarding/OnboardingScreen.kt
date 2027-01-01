@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -86,28 +87,32 @@ fun OnboardingScreen(onFinish: () -> Unit) {
         }
         HorizontalPager(pager, Modifier.weight(1f)) { index ->
             val page = pages[index]
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Image(
-                    painterResource(page.art),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(300.dp)
-                )
-                Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    repeat(pages.size) { dot ->
-                        Box(
-                            Modifier.width(if (dot == index) 26.dp else 8.dp).height(8.dp).clip(CircleShape)
-                                .background(if (dot == index) Green else Color(0xFFC9D8CE))
-                        )
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+            // Em tela baixa a arte encolhe, para o título e o texto aparecerem sem rolar.
+            val artHeight = (maxHeight * .5f).coerceIn(120.dp, 300.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Image(
+                        painterResource(page.art),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(artHeight)
+                    )
+                    Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        repeat(pages.size) { dot ->
+                            Box(
+                                Modifier.width(if (dot == index) 26.dp else 8.dp).height(8.dp).clip(CircleShape)
+                                    .background(if (dot == index) Green else Color(0xFFC9D8CE))
+                            )
+                        }
                     }
+                    Text(page.styledTitle(), style = MaterialTheme.typography.headlineMedium)
+                    Text(page.text, style = MaterialTheme.typography.bodyLarge, color = Muted)
                 }
-                Text(page.styledTitle(), style = MaterialTheme.typography.headlineMedium)
-                Text(page.text, style = MaterialTheme.typography.bodyLarge, color = Muted)
             }
         }
         Column(Modifier.padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
