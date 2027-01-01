@@ -21,6 +21,7 @@ import com.colossalgrupo.studioflow.R
 import com.colossalgrupo.studioflow.domain.repository.SessionState
 import com.colossalgrupo.studioflow.ui.theme.BrandGradient
 import com.colossalgrupo.studioflow.ui.theme.GreenOnDark
+import com.colossalgrupo.studioflow.ui.theme.LightStatusIcons
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -28,6 +29,7 @@ fun SplashScreen(
     onFinished: (SessionState) -> Unit,
     viewModel: SplashViewModel = koinViewModel()
 ) {
+    LightStatusIcons()
     LaunchedEffect(viewModel.session) {
         viewModel.session?.let(onFinished)
     }

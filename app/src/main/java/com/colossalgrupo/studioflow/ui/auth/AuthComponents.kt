@@ -56,6 +56,7 @@ import com.colossalgrupo.studioflow.ui.theme.Background
 import com.colossalgrupo.studioflow.ui.theme.BrandGradient
 import com.colossalgrupo.studioflow.ui.theme.Green
 import com.colossalgrupo.studioflow.ui.theme.GreenOnDark
+import com.colossalgrupo.studioflow.ui.theme.LightStatusIcons
 import com.colossalgrupo.studioflow.ui.theme.Line
 import com.colossalgrupo.studioflow.ui.theme.Muted
 
@@ -76,6 +77,7 @@ fun BrandScaffold(
     bottom: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    LightStatusIcons()
     Column(Modifier.fillMaxSize().background(BrandGradient).imePadding()) {
         Column(
             modifier = Modifier.statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 24.dp),

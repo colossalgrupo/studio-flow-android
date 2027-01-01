@@ -55,6 +55,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.colossalgrupo.studioflow.ui.theme.BrandGradient
@@ -106,8 +107,8 @@ fun AppButton(
             .clip(shape)
             .then(background)
             .clickable(enabled = active, onClick = onClick)
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (loading) {
@@ -178,6 +179,8 @@ fun AppScreen(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
+                // Sem rodapé, é o conteúdo que precisa ficar acima da barra de navegação.
+                .then(if (footer == null) Modifier.navigationBarsPadding() else Modifier)
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             content = content
@@ -221,7 +224,7 @@ fun AppField(
             onValueChange = onValueChange,
             singleLine = true,
             enabled = enabled,
-            placeholder = { Text(placeholder, color = Muted) },
+            placeholder = { Text(placeholder, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             leadingIcon = icon?.let { { Icon(it, contentDescription = null, tint = Muted) } },
             trailingIcon = if (password) {
                 {

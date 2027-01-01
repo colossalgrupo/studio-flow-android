@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -205,7 +205,13 @@ private fun Explore(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("Seu próximo horário", style = MaterialTheme.typography.bodySmall, color = GreenOnDark)
                 Text(dayAndTime(next.dataHora), style = MaterialTheme.typography.titleMedium, color = Color.White)
-                Text("${next.servicoNome} · ${next.estabelecimentoNome}", style = MaterialTheme.typography.bodySmall, color = GreenOnDark)
+                Text(
+                    "${next.servicoNome} · ${next.estabelecimentoNome}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = GreenOnDark,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = Color.White)
         }
@@ -215,7 +221,8 @@ private fun Explore(
         categories.forEach { (value, label, icon) ->
             val selected = category == value
             Column(
-                modifier = Modifier.width(62.dp).clickable { category = value },
+                // Com a fonte do sistema maior, a coluna alarga em vez de cortar o nome.
+                modifier = Modifier.widthIn(min = 62.dp).clickable { category = value },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -331,8 +338,14 @@ private fun AppointmentCard(item: AppointmentDto, onClick: () -> Unit) {
             val (color, background) = categoryColors(item.categoria)
             IconTile(categoryIcon(item.categoria), color = color, background = background)
             Column(Modifier.weight(1f)) {
-                Text(item.servicoNome, style = MaterialTheme.typography.titleSmall)
-                Text(item.estabelecimentoNome, style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text(item.servicoNome, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    item.estabelecimentoNome,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             StatusBadge(item)
         }
@@ -358,7 +371,15 @@ private fun SearchField(value: String, onChange: (String) -> Unit) {
         value = value,
         onValueChange = onChange,
         singleLine = true,
-        placeholder = { Text("Buscar local ou endereço", color = Muted, style = MaterialTheme.typography.bodyMedium) },
+        placeholder = {
+            Text(
+                "Buscar local ou endereço",
+                color = Muted,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = Muted) },
         textStyle = MaterialTheme.typography.bodyMedium,
         shape = RoundedCornerShape(18.dp),

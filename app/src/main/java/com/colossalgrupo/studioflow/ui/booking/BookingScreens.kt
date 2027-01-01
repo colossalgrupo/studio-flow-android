@@ -11,11 +11,14 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,7 +31,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.AlertDialog
@@ -74,6 +76,7 @@ import com.colossalgrupo.studioflow.ui.components.Loading
 import com.colossalgrupo.studioflow.ui.components.PtBr
 import com.colossalgrupo.studioflow.ui.components.RouteMap
 import com.colossalgrupo.studioflow.ui.components.categoryCover
+import com.colossalgrupo.studioflow.ui.components.categoryIcon
 import com.colossalgrupo.studioflow.ui.components.categoryLabel
 import com.colossalgrupo.studioflow.ui.components.dayAndTime
 import com.colossalgrupo.studioflow.ui.components.duration
@@ -88,12 +91,12 @@ import com.colossalgrupo.studioflow.ui.theme.Green
 import com.colossalgrupo.studioflow.ui.theme.GreenSoft
 import com.colossalgrupo.studioflow.ui.theme.Line
 import com.colossalgrupo.studioflow.ui.theme.Muted
+import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.format.TextStyle
-import org.koin.androidx.compose.koinViewModel
-import org.koin.compose.koinInject
 
 /** Abre o endereço no app de mapas escolhido. */
 fun openRoute(context: Context, address: AddressDto, waze: Boolean) {
@@ -135,6 +138,7 @@ fun RouteButton(address: AddressDto, modifier: Modifier = Modifier) {
     if (choosing) RouteDialog(address) { choosing = false }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlaceScreen(id: String, onBack: () -> Unit, onContinue: () -> Unit, viewModel: PlaceViewModel = koinViewModel()) {
     LaunchedEffect(id) { viewModel.load(id) }
@@ -151,7 +155,12 @@ fun PlaceScreen(id: String, onBack: () -> Unit, onContinue: () -> Unit, viewMode
     val place = detail.local
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .then(if (detail.servicos.isEmpty()) Modifier.navigationBarsPadding() else Modifier)
+        ) {
             Box {
                 Image(
                     painterResource(categoryCover(place.categoria)),
@@ -170,14 +179,19 @@ fun PlaceScreen(id: String, onBack: () -> Unit, onContinue: () -> Unit, viewMode
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    // O selo fica ao lado do nome; com nome comprido, desce para a linha de baixo.
+                    FlowRow(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         Text(place.nome, style = MaterialTheme.typography.headlineSmall)
-                        Text(categoryLabel(place.categoria), style = MaterialTheme.typography.bodySmall, color = Muted)
+                        openingLabel(detail.funcionamento)?.let {
+                            if (it.startsWith("Aberto")) Badge(it) else Badge(it, Amber, AmberSoft)
+                        }
                     }
-                    openingLabel(detail.funcionamento)?.let {
-                        if (it.startsWith("Aberto")) Badge(it) else Badge(it, Amber, AmberSoft)
-                    }
+                    Text(categoryLabel(place.categoria), style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconTile(Icons.Outlined.Place)
@@ -239,7 +253,14 @@ private fun StepBar(step: Int) {
 @Composable
 private fun PriceLine(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Muted)
+        Text(
+            label,
+            Modifier.weight(1f).padding(end = 12.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = Muted,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
         Text(value, style = MaterialTheme.typography.titleLarge)
     }
 }
@@ -287,9 +308,11 @@ fun ServiceScreen(onBack: () -> Unit, onContinue: () -> Unit, session: BookingSe
         }
     ) {
         StepBar(1)
+        // O ícone segue o ramo do local: tesoura não serve para manicure ou pilates.
+        val icon = categoryIcon(session.place?.local?.categoria.orEmpty())
         session.place?.servicos.orEmpty().forEach { service ->
             Option(selected?.id == service.id, { selected = service }, price = moneyShort(service.preco)) {
-                IconTile(Icons.Outlined.ContentCut, size = 52.dp)
+                IconTile(icon, size = 52.dp)
                 Column(Modifier.weight(1f)) {
                     Text(service.nome, style = MaterialTheme.typography.titleSmall)
                     Text(duration(service.duracaoMin), style = MaterialTheme.typography.bodySmall, color = Muted)

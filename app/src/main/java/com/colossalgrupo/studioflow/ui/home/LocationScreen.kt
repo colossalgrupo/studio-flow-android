@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,39 +55,43 @@ fun LocationScreen(onDone: () -> Unit, onBack: (() -> Unit)?, viewModel: Locatio
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
             .statusBarsPadding().navigationBarsPadding().imePadding()
     ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Box {
-                Image(
-                    painterResource(R.drawable.art_map),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().height(if (typing) 220.dp else 420.dp).clip(RoundedCornerShape(30.dp))
+        BoxWithConstraints(Modifier.weight(1f)) {
+        // O mapa usa o que a tela tiver, sem empurrar o texto para trás dos botões.
+        val mapHeight = if (typing) (maxHeight * .35f).coerceIn(96.dp, 220.dp) else (maxHeight * .6f).coerceIn(140.dp, 420.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box {
+                    Image(
+                        painterResource(R.drawable.art_map),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(mapHeight).clip(RoundedCornerShape(30.dp))
+                    )
+                    if (onBack != null) Box(Modifier.padding(12.dp)) { BackButton(onBack) }
+                }
+                Text("Onde você está?", Modifier.fillMaxWidth().padding(top = 8.dp), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+                Text(
+                    "Com a sua localização, mostramos primeiro os horários mais perto de você.",
+                    Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Muted,
+                    textAlign = TextAlign.Center
                 )
-                if (onBack != null) Box(Modifier.padding(12.dp)) { BackButton(onBack) }
+                if (typing) AppField(typed, { typed = it }, "Rua, bairro ou cidade", placeholder = "Ex.: Pinheiros, São Paulo")
+                ErrorText(viewModel.error)
+                Text(
+                    "Posição dos estabelecimentos: © colaboradores do OpenStreetMap.",
+                    Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                    textAlign = TextAlign.Center
+                )
             }
-            Text("Onde você está?", Modifier.fillMaxWidth().padding(top = 8.dp), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-            Text(
-                "Com a sua localização, mostramos primeiro os horários mais perto de você.",
-                Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.bodyLarge,
-                color = Muted,
-                textAlign = TextAlign.Center
-            )
-            if (typing) AppField(typed, { typed = it }, "Rua, bairro ou cidade", placeholder = "Ex.: Pinheiros, São Paulo")
-            ErrorText(viewModel.error)
-            Text(
-                "Posição dos estabelecimentos: © colaboradores do OpenStreetMap.",
-                Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.bodySmall,
-                color = Muted,
-                textAlign = TextAlign.Center
-            )
         }
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             AppButton("Usar minha localização", icon = Icons.Outlined.NearMe, loading = viewModel.isLoading) {
